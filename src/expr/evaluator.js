@@ -11,22 +11,15 @@ function evalNode(node, vars, ctx) {
       return { value: node.value, store: null };
 
     case 'Identifier': {
-      // 1. If user defined it, use it.
       if (Object.prototype.hasOwnProperty.call(vars, node.name)) {
         return { value: vars[node.name], store: null };
       }
-
-      // 2. Built-in: window (Returns the REAL browser window object)
       if (node.name === 'window') {
         return { value: typeof window !== 'undefined' ? window : null, store: null };
       }
-
-      // 3. Built-in: event (Returns the current event if available)
       if (node.name === 'event') {
         return { value: typeof window !== 'undefined' ? window.event : null, store: null };
       }
-
-      // 4. Built-in: scopingSelector
       if (node.name === 'scopingSelector') {
         let val = null;
         if (ctx._currentElement) {
@@ -35,16 +28,11 @@ function evalNode(node, vars, ctx) {
             const scopeVal = el.getAttribute('data-scoping');
             val = `[data-scoping="${scopeVal}"]`;
           } else {
-            // NEW: Log a warning for easier debugging
-            console.warn(
-              '[QE] scopingSelector is null. No parent element with [data-scoping] was found.'
-            );
+            console.warn('[QE] scopingSelector is null. No parent element with [data-scoping] was found.');
           }
         }
         return { value: val, store: null };
       }
-
-      // 5. Unknown
       throw new Error(`Unknown identifier: "${node.name}"`);
     }
 
@@ -77,8 +65,6 @@ function evalNode(node, vars, ctx) {
           : evalNode(node.property, vars, ctx).value;
 
       if (obj == null) return { value: undefined, store: null };
-      
-      // Native JS access to window properties
       return { value: obj[key], store: null };
     }
 
@@ -109,15 +95,34 @@ function evalNode(node, vars, ctx) {
 function evalBinary(node, vars, ctx) {
   const op = node.op;
 
+  // ── Assignment Operators ──
   if (op === '=' || op === '+=' || op === '-=' || op === '*=' || op === '/=' || op === '%=') {
-    if (node.left.type !== 'Identifier') {
-      throw new Error('Assignment target must be an identifier.');
-    }
-    const key = node.left.name;
-    const current = Object.prototype.hasOwnProperty.call(vars, key)
-      ? vars[key]
-      : undefined;
+    // 1. Identify the target (Identifier or Member)
+    let target;
+    let key;
+    let isMember = false;
 
+    if (node.left.type === 'Identifier') {
+      target = vars;
+      key = node.left.name;
+    } else if (node.left.type === 'Member') {
+      // Evaluate the object and the property of the Member
+      const obj = evalNode(node.left.object, vars, ctx).value;
+      const propKey = typeof node.left.property === 'string' 
+        ? node.left.property 
+        : evalNode(node.left.property, vars, ctx).value;
+      
+      if (obj == null) throw new Error('Cannot assign to null or undefined object.');
+      
+      target = obj;
+      key = propKey;
+      isMember = true;
+    } else {
+      throw new Error('Assignment target must be an identifier or a member.');
+    }
+
+    // 2. Get current value
+    const current = target[key];
     const rhs = evalNode(node.right, vars, ctx).value;
     let next;
 
@@ -134,10 +139,14 @@ function evalBinary(node, vars, ctx) {
       else if (op === '%=') next = a % b;
     }
 
-    vars[key] = next;
-    return { value: next, store: { key, value: next } };
+    // 3. Perform the assignment
+    target[key] = next;
+
+    // 4. Return the store
+    return { value: next, store: { key, value: next, target: isMember ? target : null } };
   }
 
+  // ── Logical Operators ──
   if (op === '&&') {
     const l = evalNode(node.left, vars, ctx).value;
     if (!l) return { value: l, store: null };
@@ -149,6 +158,7 @@ function evalBinary(node, vars, ctx) {
     return { value: evalNode(node.right, vars, ctx).value, store: null };
   }
 
+  // ── Arithmetic / Comparison ──
   const l = evalNode(node.left, vars, ctx).value;
   const r = evalNode(node.right, vars, ctx).value;
 

@@ -72,9 +72,6 @@ function getCurrentBackdropOpacity(el) {
 
 function closeModal(el, delay = 0, duration = 300, type = 'fade') {
   if (!(el instanceof HTMLDialogElement) || !el.open) return;
-
-  // Debounce: ignore if already closing or animating.
-  if (el._qeAnimating && getState(el) === 'closing') return;
   if (getState(el) === 'closing') return;
 
   const preset = ANIMATIONS[type] || ANIMATIONS.none;
@@ -83,7 +80,6 @@ function closeModal(el, delay = 0, duration = 300, type = 'fade') {
   setState(el, 'closing');
   el._qeAnimating = true;
 
-  // Pause the fade animation so getComputedStyle returns the current value.
   let startOpacity = 1;
   if (el._qeFadeAnim) {
     el._qeFadeAnim.pause();
@@ -91,29 +87,25 @@ function closeModal(el, delay = 0, duration = 300, type = 'fade') {
     el._qeFadeAnim.cancel();
     el._qeFadeAnim = null;
   } else {
-    startOpacity = getCurrentOpacity(el) || 0;
+    startOpacity = getCurrentOpacity(el) || 1;
   }
 
-  if (el._qeBackdropAnim) {
-    el._qeBackdropAnim.cancel();
-    el._qeBackdropAnim = null;
-  }
+  el.style.opacity = startOpacity;
 
   if (!preset.out || duration === 0) {
+    if (el._qeBackdropAnim) el._qeBackdropAnim.cancel();
     if (el.open) el.close();
     setState(el, 'idle');
     el.getAnimations().forEach(a => a.cancel());
+    el.style.opacity = '';
     el._qeAnimating = false;
     return;
   }
 
-  el._qeBackdropAnim = el.animate(
-    [
-      { backgroundColor: bg, backdropFilter: filter, opacity: 1 },
-      { backgroundColor: bg, backdropFilter: filter, opacity: 0 }
-    ],
-    { pseudoElement: '::backdrop', duration, delay, fill: 'forwards', easing: 'ease' }
-  );
+  if (delay === 0 && el._qeBackdropAnim) {
+    el._qeBackdropAnim.cancel();
+    el._qeBackdropAnim = null;
+  }
 
   const outFrame = { opacity: preset.out[0].opacity };
   if (preset.out[0].transform !== undefined) {
@@ -125,14 +117,45 @@ function closeModal(el, delay = 0, duration = 300, type = 'fade') {
     { duration, delay, fill: 'forwards', easing: 'ease' }
   );
 
+  let backdropPromise = Promise.resolve();
+
+  const startBackdrop = () => {
+    if (getState(el) !== 'closing') return;
+    
+    if (el._qeBackdropAnim) {
+      el._qeBackdropAnim.cancel();
+      el._qeBackdropAnim = null;
+    }
+    
+    el._qeBackdropAnim = el.animate(
+      [
+        { backgroundColor: bg, backdropFilter: filter, opacity: 1 },
+        { backgroundColor: bg, backdropFilter: filter, opacity: 0 }
+      ],
+      { pseudoElement: '::backdrop', duration, fill: 'forwards', easing: 'ease' }
+    );
+    backdropPromise = el._qeBackdropAnim.finished;
+  };
+
+  if (delay > 0) {
+    el.__qeBackdropTimer = setTimeout(startBackdrop, delay);
+  } else {
+    startBackdrop();
+  }
+
   Promise.all([
     el._qeFadeAnim.finished,
-    el._qeBackdropAnim.finished
+    backdropPromise
   ]).then(() => {
     if (getState(el) === 'closing') {
       if (el.open) el.close();
       setState(el, 'idle');
       el.getAnimations().forEach(a => a.cancel());
+      el.style.opacity = '';
+      if (el.__qeBackdropTimer) {
+        clearTimeout(el.__qeBackdropTimer);
+        delete el.__qeBackdropTimer;
+      }
     }
     el._qeAnimating = false;
   }).catch(() => {

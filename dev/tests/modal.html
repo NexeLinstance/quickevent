@@ -31,7 +31,7 @@
   <section>
     <h2>showModal · basic</h2>
     <p class="desc">Show a modal dialog. Click outside or press Escape to close.</p>
-    <button click='["showModal", "#modal1", {}, true, 0, 1000,"slideLeft"]'>show modal</button>
+    <button click='["showModal", "#modal1", {}, true, 1000, 1000,"slideLeft"]'>show modal</button>
     <button click='["hideModal", "#modal1"]'>hide modal</button>
 
     <dialog id="modal1" >
@@ -49,7 +49,7 @@
     <button click='["showModal", "#modal2", {"backgroundColor": "rgba(255,0,0,0.4)"}, true, 0, 300,"zoom"]'>
       red backdrop
     </button>
-    <button click='["showModal", "#modal2", {"backgroundColor": "rgba(0,100,255,0.4)", "filter": "blur(4px)"}, true, 0, 300,"slideDown"]'>
+    <button click='["showModal", "#modal2", {"backgroundColor": "rgba(0,100,255,0.4)", "filter": "blur(4px)"}, true, 2000, 300,"slideDown"]'>
       blue backdrop + blur
     </button>
     <button click='["hideModal", "#modal2"]'>hide</button>
@@ -69,7 +69,7 @@
     <dialog id="modal3">
       <div  style="background-color: rgb(76, 79, 79);width: 50vw;height: 50vh;">
         <p>No auto-hide. Escape won't close.</p>
-        <button click='["hideModal", "#modal3",0,1000]'>close</button>
+        <button click='["hideModal", "#modal3",1000,1000]'>close</button>
       </div>
     </dialog>
   </section>

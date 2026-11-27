@@ -69,7 +69,7 @@
 
   <!-- Start group -->
   <div class="grid">
-    <button id="btn1" click='["showDialog", ["#my-dialog", "end-bottom", 0, 0, true], ["#btn1", "start-top"], 0, 3000]'>start-top</button>
+    <button id="btn1" click='["showDialog", ["#my-dialog", "end-bottom", 0, 0, true], ["#btn1", "start-top"], 1000, 3000]'>start-top</button>
     <button id="btn2" click='["showDialog", ["#my-dialog", "center-bottom", 0, 0, true], ["#btn2", "center-top"], 0, 3000]'>center-top</button>
     <button id="btn3" click='["showDialog", ["#my-dialog", "start-bottom", 0, 0, true], ["#btn3", "end-top"], 0, 3000]'>end-top</button>
 
@@ -148,7 +148,7 @@
   <!-- The Dialog Element -->
   <dialog id="my-dialog">
     <div id="m-div">
-      <button click='["hideDialog", "#my-dialog", 0, 1000]'>
+      <button click='["hideDialog", "#my-dialog", 1000, 1000]'>
       X
     </button>
  <p style="margin-top: 0;">Hello! I am a dialog.</p>

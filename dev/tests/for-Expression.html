@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>QuickEvent · For Loop with Expressions (Torture Test)</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 900px; margin: 40px auto; padding: 0 16px; line-height: 1.6; }
+    section { margin-bottom: 40px; padding: 20px; border: 1px solid #ddd; border-radius: 8px; background: #fafafa; }
+    h2 { margin-top: 0; font-size: 1.2rem; color: #333; border-bottom: 1px solid #ccc; padding-bottom: 10px; margin-bottom: 15px; }
+    p.desc { color: #666; font-size: 0.9rem; margin-bottom: 15px; }
+    button { margin: 4px 8px 4px 0; padding: 6px 12px; cursor: pointer; background: #007bff; color: white; border: none; border-radius: 4px; }
+    button:hover { background: #0056b3; }
+    button.danger { background: #dc3545; }
+    button.danger:hover { background: #c82333; }
+    
+    .row { margin: 10px 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .label { display: inline-block; min-width: 90px; color: #555; font-weight: bold; font-size: 0.9rem; }
+    .target { background: #fff3cd; padding: 10px; border: 1px solid #ffeeba; border-radius: 4px; display: block; min-height: 20px; font-family: monospace; margin-top: 5px; white-space: pre-wrap; }
+    .link-item { display: block; padding: 8px; margin: 5px 0; background: #e2e3e5; border: 1px solid #ccc; border-radius: 4px; text-decoration: none; color: #333; }
+    .link-item:hover { background: #d0d1d3; }
+  </style>
+</head>
+<body>
+  <h1>For Loop with Expressions</h1>
+
+  <!-- ── 1. Basic Expression (No Commands) ──────────────── -->
+  <section>
+    <h2>1. Basic Expression (Modify Objects)</h2>
+    <p class="desc">Iterate over an array of objects and modify a property using an expression.</p>
+    <div class="row">
+      <span class="label">Target:</span> <div class="target" id="out-1">(empty)</div>
+    </div>
+    <div class="row">
+      <button click='[
+        ["for", "item", [{"n": 1}, {"n": 2}, {"n": 3}], [
+          "{ item.n += 10 }"
+        ]],
+        ["log", "Check console for array after loop"]
+      ]'>Run Expression Loop</button>
+    </div>
+    <p class="desc">Check the browser console. The objects should have n=11, 12, 13.</p>
+  </section>
+
+  <!-- ── 2. Modify DOM (Links) ──────────────────────────── -->
+  <section>
+    <h2>2. Modify DOM (Links)</h2>
+    <p class="desc">Iterate over all &lt;a&gt; tags and append "/fa" to their href.</p>
+    <div class="row">
+      <a href="/page1" class="link-item">Link 1 (page1)</a>
+      <a href="/page2" class="link-item">Link 2 (page2)</a>
+      <a href="/page3" class="link-item">Link 3 (page3)</a>
+    </div>
+    <div class="row">
+      <span class="label">Result:</span> <div class="target" id="out-2">(empty)</div>
+    </div>
+    <div class="row">
+      <button click='[
+        ["getElement", "a", "LINKS"],
+        ["for", "link", "{ LINKS }", [
+          "{ link.href += \"/fa\" }",
+          "{ link.dataset.state = \"localized\" }"
+        ]],
+        ["setText", "#out-2", "Check the links above!"]
+      ]'>Localize Links</button>
+      <button class="danger" click='[
+        ["setText", "#out-2", "Please refresh the page to reset links."]
+      ]'>Reset Hint</button>
+    </div>
+    <p class="desc">After clicking, check the links. They should be /page1/fa, etc.</p>
+  </section>
+
+  <!-- ── 3. Mixed Commands and Expressions ──────────────── -->
+  <section>
+    <h2>3. Mixed (Commands + Expressions)</h2>
+    <p class="desc">Run a command for each item, then modify the object.</p>
+    <div class="row">
+      <span class="label">Target:</span> <div class="target" id="out-3">(empty)</div>
+    </div>
+    <div class="row">
+      <button click='[
+        ["setText", "#out-3", ""],
+        ["for", "i", [1, 2, 3], [
+          ["appendText", "#out-3", "Item { i } | "],
+          "{ i = i * 100 }",
+          ["appendText", "#out-3", "Modified: { i } | "]
+        ]]
+      ]'>Run Mixed Loop</button>
+    </div>
+  </section>
+
+  <!-- ── 4. Nested Expressions (with getAttr) ───────────── -->
+  <section>
+    <h2>4. Nested Expressions</h2>
+    <p class="desc">Use a source command inside the loop, then modify the result.</p>
+    <div class="row">
+      <span class="label">Sources:</span>
+      <span class="source-item" data-score="10">A</span>
+      <span class="source-item" data-score="20">B</span>
+      <span class="source-item" data-score="30">C</span>
+    </div>
+    <div class="row">
+      <span class="label">Target:</span> <div class="target" id="out-4">(empty)</div>
+    </div>
+    <div class="row">
+      <button click='[
+        ["getAttr", ".source-item", "data-score", "scores"],
+        ["setText", "#out-4", ""],
+        ["for", "s", "{ scores }", [
+          ["appendText", "#out-4", "Original: { s } | "],
+          "{ s = s * 1 + 5 }",
+          ["appendText", "#out-4", "Modified: { s } | \n"]
+        ]]
+      ]'>Run Nested Loop</button>
+    </div>
+  </section>
+
+  <!-- ── 5. Errors (Expected) ───────────────────────────── -->
+  <section>
+    <h2>5. Errors (Expected in Console)</h2>
+    <div class="row"><span class="label">Target:</span> <div class="target" id="err-out">(empty)</div></div>
+    <div class="row">
+      <button class="danger" click='[
+        ["for", "i", [1,2,3], [
+          "{ i.href += /fa }"
+        ]]
+      ]'>Missing Quotes (Should throw Unknown Identifier)</button>
+      
+      <button class="danger" click='[
+        ["for", "i", [1,2,3], [
+          ["setText", "#err-out", "No expression here"]
+        ]]
+      ]'>Command-only loop (Should work fine)</button>
+    </div>
+  </section>
+
+  <script type="module" src="./setup.js"></script>
+</body>
+</html>

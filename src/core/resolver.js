@@ -119,7 +119,13 @@ export async function resolveSourceArgs(args, ctx) {
       continue;
     }
 
-    // 4. Everything else — resolve raw (template strings stay raw).
+    // 4. Everything else — use resolveArg (NOT Raw) for objects to render templates
+    if (arg != null && typeof arg === 'object' && !Array.isArray(arg)) {
+      out.push(await resolveArg(arg, ctx));
+      continue;
+    }
+
+    // 5. Fallback — resolve raw (for plain strings/numbers)
     out.push(await resolveArgRaw(arg, ctx));
   }
   return out;

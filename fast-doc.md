@@ -1600,3 +1600,108 @@ To prevent unwanted errors, QuickEvent logs a Warning in the browser console so 
 
 
 ### 📌 Note: `{scopingSelector}` under the hood uses `element.closest('[data-scoping]')`. This means even if the button is 10 levels deep inside the box, it correctly finds the main parent.
+
+
+
+
+
+
+
+
+
+
+
+
+
+## 🆕 New Features & Important Changes (Recent Versions)
+
+This section covers features added in recent versions that are not mentioned in the earlier documentation sections.
+
+### 1. Direct Window Access (`{window.property}`)
+Access all standard `window` properties without a Get command.
+```python
+"{window.innerWidth}"
+"{window.scrollY}"
+"{window.location.href}"
+"{window.navigator.userAgent}"
+```
+
+### 2. Smart Scoping (`{scopingSelector}`)
+Prevent repetitive and long selectors by marking parents with `data-scoping`.
+```html
+<div data-scoping="box-1">
+  <p class="name">Ali</p>
+  <button click='["setText", "{scopingSelector} .name", "Reza"]'>Change</button>
+</div>
+```
+
+### 3. Direct Element Access (`getElement`)
+Store one or more DOM elements in a variable and access their standard properties (like `id`, `className`, `dataset`, etc.).
+```python
+["getElement", "#user-profile", "USER"],
+["setText", "#out", "User: { USER.innerText }"]
+```
+
+### 4. `setAttr` Command (Overwrite Attribute)
+Unlike `addAttr` which only updates the value, `setAttr` completely wipes the previous value and sets the new one. Ideal for changing `href` or `src`.
+```python
+["setAttr", "this", "href", "{ new_url }"]
+```
+
+### 5. `setProps` Command (Overwrite Props)
+Removes all existing props (like `checked` or `disabled`) and adds only the new ones.
+```python
+["setProps", "#my-btn", "disabled"]
+```
+
+### 6. `blur` Command (Remove Focus)
+Removes focus from an element (like an input). Useful for preventing `focusin` and `showModal` loops.
+```python
+["blur", "this"]
+```
+
+### 7. `debounce` Command
+Postpones the execution of subsequent commands until the user stops (e.g., stops typing).
+```python
+keyup=[
+  ["debounce", 1000],
+  ["ajax", "/search", "GET", {"q": "{query}"}]
+]
+```
+
+### 8. JSON Commands (`setJson` & `getJson`)
+Store and retrieve structured data (objects) on elements without quote/brace hassles.
+```python
+["setJson", "#node-1", "info", {"id": 1, "title": "Node"}]
+["getJson", "#node-1", "info", "data"],
+["setText", "#out", "{ data.title }"]
+```
+
+### 9. New `for` Feature (Expression Support)
+The loop body can contain Expression strings in addition to commands.
+```python
+["for", "link", "{ ALL_LINKS }", [
+  "{ link.href += '/fa' }",
+  ["setText", "#status", "Changed { link.tagName }"]
+]]
+```
+
+### 10. New `scrollTo` Parameter (Scroll Inside Container)
+Scroll inside a specific `div` with `overflow` instead of the whole page.
+```python
+["scrollTo", "#target-item", "#my-scrollable-div"]
+```
+
+### 11. Optional `copyClipboard` Parameter
+If the second argument is omitted, text is read from the element itself. If provided, that value is copied.
+```python
+["copyClipboard", "#my-code"]          # Copy from element
+["copyClipboard", "this", "Hello!"]    # Copy static text
+```
+
+### 12. `showDialog` & `showModal` Improvements
+Dialogs now render in the browser's Top Layer using `showModal()` and are not affected by any parent (like `transform` or `overflow`). Also, the Backdrop in `showDialog` is completely transparent and disabled.
+```python
+["showDialog", ["#my-popover", "start-top", 0, 5, true], ["this", "center-bottom"], 0, 300]
+```
+

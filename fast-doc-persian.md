@@ -1611,3 +1611,107 @@ with x.details():
 ```
 
 ### 📌 نکته :`{scopingSelector}` در پس‌زمینه از `element. closest ('[data-scoping]') ` استفاده می‌کند. این یعنی حتی اگر دکمه در عمق ۱۰ سطحی داخل باکس باشد، به درستی والد اصلی را پیدا می‌کند.
+
+
+
+
+
+
+
+---
+
+## 🆕 قابلیت‌های جدید و تغییرات مهم (نسخه‌های اخیر)
+
+این بخش شامل قابلیت‌هایی است که در نسخه‌های اخیر به QuickEvent اضافه شده‌اند و در بخش‌های قبلی مستندات ذکر نشده‌اند.
+
+### ۱. دسترسی مستقیم به Window (`{window.property}`)
+بدون نیاز به کامند Get، به تمام ویژگی‌های استاندارد شیء `window` دسترسی دارید.
+```python
+"{window.innerWidth}"
+"{window.scrollY}"
+"{window.location.href}"
+"{window.navigator.userAgent}"
+```
+
+### ۲. اسکوپینگ هوشمند (`{scopingSelector}`)
+با علامت‌گذاری والدین با `data-scoping`، از سلکتورهای تکراری و طولانی جلوگیری کنید.
+```html
+<div data-scoping="box-1">
+  <p class="name">Ali</p>
+  <button click='["setText", "{scopingSelector} .name", "Reza"]'>Change</button>
+</div>
+```
+
+### ۳. دسترسی مستقیم به عناصر (`getElement`)
+یک یا چند المان DOM را در یک متغیر ذخیره کنید و به پراپرتی‌های استاندارد آن (مثل `id`، `className`، `dataset` و...) دسترسی داشته باشید.
+```python
+["getElement", "#user-profile", "USER"],
+["setText", "#out", "User: { USER.innerText }"]
+```
+
+### ۴. کامند `setAttr` (جایگزینی کامل اتریبیوت)
+برخلاف `addAttr` که فقط مقدار را آپدیت می‌کند، `setAttr` مقدار قبلی را کاملاً پاک کرده و مقدار جدید را جایگزین می‌کند. برای تغییر `href` یا `src` ایده‌آل است.
+```python
+["setAttr", "this", "href", "{ new_url }"]
+```
+
+### ۵. کامند `setProps` (جایگزینی کامل پراپ‌ها)
+تمام پراپ‌های موجود (مثل `checked` یا `disabled`) را حذف کرده و فقط پراپ‌های جدید را اضافه می‌کند.
+```python
+["setProps", "#my-btn", "disabled"]
+```
+
+### ۶. کامند `blur` (برداشتن فوکوس)
+فوکوس را از یک المان (مثل اینپوت) برمی‌دارد. برای جلوگیری از حلقه‌ی `focusin` و `showModal` بسیار کاربردی است.
+```python
+["blur", "this"]
+```
+
+### ۷. کامند `debounce`
+اجرای کامندهای بعدی را تا زمان توقف کاربر (مثلاً توقف تایپ) به تعویق می‌اندازد.
+```python
+keyup=[
+  ["debounce", 1000],
+  ["ajax", "/search", "GET", {"q": "{query}"}]
+]
+```
+
+### ۸. کامندهای JSON (`setJson` و `getJson`)
+داده‌های ساختاریافته (آبجکت) را بدون دردسرِ کوتیشن و آکولاد، روی المان‌ها ذخیره و بازیابی کنید.
+```python
+["setJson", "#node-1", "info", {"id": 1, "title": "Node"}]
+["getJson", "#node-1", "info", "data"],
+["setText", "#out", "{ data.title }"]
+```
+
+### ۹. قابلیت جدید `for` (پشتیبانی از Expression)
+بدنه‌ی حلقه می‌تواند علاوه بر کامند، شامل رشته‌های Expression هم باشد.
+```python
+["for", "link", "{ ALL_LINKS }", [
+  "{ link.href += '/fa' }",
+  ["setText", "#status", "Changed { link.tagName }"]
+]]
+```
+
+### ۱۰. پارامتر جدید `scrollTo` (اسکرول درون کانتینر)
+می‌توانید به جای اسکرول کل صفحه، درون یک `div` با `overflow` اسکرول کنید.
+```python
+["scrollTo", "#target-item", "#my-scrollable-div"]
+```
+
+### ۱۱. پارامتر اختیاری `copyClipboard`
+اگر مقدار دوم را پاس ندهید، متن از خود المان خوانده می‌شود. اگر پاس بدهید، همان مقدار کپی می‌شود.
+```python
+["copyClipboard", "#my-code"]          # کپی از المان
+["copyClipboard", "this", "Hello!"]    # کپی متن ثابت
+```
+
+### ۱۲. بهبودهای `showDialog` و `showModal`
+حالا دیالوگ‌ها با `showModal()` در بالاترین لایه مرورگر (Top Layer) رندر می‌شوند و از هیچ والدی (مثل `transform` یا `overflow`) تأثیر نمی‌گیرند. همچنین بک‌دراپ (Backdrop) در `showDialog` کاملاً شفاف و غیرفعال شده است.
+```python
+["showDialog", ["#my-popover", "start-top", 0, 5, true], ["this", "center-bottom"], 0, 300]
+```
+```
+
+---
+

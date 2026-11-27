@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>QuickEvent · Dialog Z-Index Torture Test</title>
+  <style>
+    body { font-family: system-ui, sans-serif; padding: 20px; line-height: 1.6; }
+
+
+    .sticky-header {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      background: #dc3545;
+      color: white;
+      padding: 15px;
+      font-weight: bold;
+      text-align: center;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+    }
+
+
+    .transformed-parent {
+      transform: translateZ(0); 
+      background: #f8f9fa;
+      padding: 20px;
+      margin: 20px 0;
+      border: 1px dashed #ccc;
+      position: relative;
+    }
+
+
+    .overlay-layer {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0, 0, 0, 0.1);
+      z-index: 9999;
+      pointer-events: none; 
+    }
+
+    dialog {
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+      border: 2px solid #0ea5e9;
+    }
+
+    .result-box {
+      margin-top: 20px;
+      padding: 15px;
+      background: #d1e7dd;
+      border: 1px solid #badbcc;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+
+
+  <div class="sticky-header" id="sticky">
+    ⚠️ Sticky Header (z-index: 1000) - Dialog must appear ON TOP of this
+  </div>
+
+
+  <div class="overlay-layer"></div>
+
+
+  <div class="transformed-parent">
+    <h2>Test Area (Inside Transformed Parent)</h2>
+    <p>This container has <code>transform: translateZ(0)</code>. A normal dialog would be trapped inside this stacking context.</p>
+    
+    <button id="open-btn" click='["showDialog", ["#challenge-dialog", "center-center", 0, 10, true], ["#sticky", "center-center"], 0, 300]'>
+      Open Dialog
+    </button>
+
+
+    <dialog id="challenge-dialog">
+      <h3>I am the Dialog</h3>
+      <p>If you can see me above the red header, the fix works!</p>
+      <button click='["hideDialog", "#challenge-dialog", 0, 300]'>Close</button>
+    </dialog>
+  </div>
+
+  <div class="result-box">
+    <strong>What to check:</strong>
+    <ul>
+      <li>Click "Open Dialog".</li>
+      <li>The dialog should appear <b>above</b> the red sticky header.</li>
+      <li>If the dialog is hidden behind the red header, the z-index fix failed.</li>
+    </ul>
+  </div>
+
+
+  <script type="module" src="./setup.js"></script>
+</body>
+</html>
