@@ -19,8 +19,9 @@ import collapse from './collapse/index.js';
 import getElement from './dom/getElement.js';
 import setJson from './json/setJson.js';
 import getJson from './json/getJson.js';
+import storage from './storage/index.js';
 
-const commands = [
+const allCommands = [
   ...text,
   ...html,
   ...value,
@@ -41,6 +42,22 @@ const commands = [
   getElement,
     setJson,
   getJson,
+  ...storage,
 ];
 
-export default commands;
+
+const commands = allCommands.filter((cmd, i) => {
+  if (!cmd || typeof cmd !== 'object') {
+    console.error(`❌ Command at index ${i} is not an object:`, cmd);
+    return false;
+  }
+  if (typeof cmd.name !== 'string' || !cmd.name) {
+    console.error(`❌ Command at index ${i} has invalid name:`, cmd);
+    return false;
+  }
+  return true;
+});
+
+console.log(`✅ Loaded ${commands.length} valid commands out of ${allCommands.length}`);
+
+export default allCommands;

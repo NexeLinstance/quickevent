@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>QuickEvent · LocalStorage Commands (Torture Test)</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 900px; margin: 40px auto; padding: 0 16px; line-height: 1.6; }
+    section { margin-bottom: 40px; padding: 20px; border: 1px solid #ddd; border-radius: 8px; background: #fafafa; }
+    h2 { margin-top: 0; font-size: 1.2rem; color: #333; border-bottom: 1px solid #ccc; padding-bottom: 10px; margin-bottom: 15px; }
+    p.desc { color: #666; font-size: 0.9rem; margin-bottom: 15px; }
+    button { margin: 4px 8px 4px 0; padding: 6px 12px; cursor: pointer; background: #007bff; color: white; border: none; border-radius: 4px; }
+    button:hover { background: #0056b3; }
+    button.danger { background: #dc3545; }
+    button.danger:hover { background: #c82333; }
+    button.success { background: #10b981; }
+    
+    .row { margin: 10px 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .label { display: inline-block; min-width: 100px; color: #555; font-weight: bold; font-size: 0.9rem; }
+    .target { background: #fff3cd; padding: 10px; border: 1px solid #ffeeba; border-radius: 4px; display: block; min-height: 20px; font-family: monospace; margin-top: 5px; white-space: pre-wrap; }
+    .status-box { background: #e2e3e5; padding: 5px 10px; border-radius: 4px; font-family: monospace; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <h1>LocalStorage Commands</h1>
+
+  <!-- ── 1. Basic String Storage ─────────────────────────── -->
+  <section>
+    <h2>1. Basic String (set & get)</h2>
+    <p class="desc">Store a simple string and retrieve it.</p>
+    <div class="row">
+      <span class="label">Result:</span> 
+      <div class="target" id="out1">(empty)</div>
+    </div>
+    <div class="row">
+      <button click='["setLocalStorage", "test_string", "hello world"]'>Set String</button>
+      <button click='[
+        ["getLocalStorage", "test_string", "val"],
+        ["setText", "#out1", "Value: { val }"]
+      ]'>Get String</button>
+    </div>
+  </section>
+
+  <!-- ── 2. Array Storage ───────────────────────────────── -->
+  <section>
+    <h2>2. Array (JSON)</h2>
+    <p class="desc">Store an array of strings and retrieve it with count.</p>
+    <div class="row">
+      <span class="label">Result:</span> 
+      <div class="target" id="out2">(empty)</div>
+    </div>
+    <div class="row">
+      <button click='["setLocalStorage", "test_array", ["apple", "banana", "cherry"]]'>Set Array</button>
+      <button click='[
+        ["getLocalStorage", "test_array", "arr"],
+        ["setText", "#out2", "Count: { count(arr) }, First: { arr[0] }"]
+      ]'>Get Array</button>
+    </div>
+  </section>
+
+  <!-- ── 3. Object Storage ──────────────────────────────── -->
+  <section>
+    <h2>3. Object (JSON)</h2>
+    <p class="desc">Store a complex object and retrieve its properties.</p>
+    <div class="row">
+      <span class="label">Result:</span> 
+      <div class="target" id="out3">(empty)</div>
+    </div>
+    <div class="row">
+      <button click='["setLocalStorage", "test_object", {"name": "Alex", "age": 43, "roles": ["admin", "user"]}]'>
+        Set Object
+      </button>
+      <button click='[
+        ["getLocalStorage", "test_object", "obj"],
+        ["setText", "#out3", "Name: { obj.name }, Age: { obj.age }, Roles: { count(obj.roles) }"]
+      ]'>Get Object</button>
+    </div>
+  </section>
+
+  <!-- ── 4. Type Coercion ───────────────────────────────── -->
+  <section>
+    <h2>4. Type Coercion (Number & Boolean)</h2>
+    <p class="desc">Store numbers and booleans, verify they stay typed.</p>
+    <div class="row">
+      <span class="label">Result:</span> 
+      <div class="target" id="out4">(empty)</div>
+    </div>
+    <div class="row">
+      <button click='["setLocalStorage", "test_number", 123]'>Set Number (123)</button>
+      <button click='["setLocalStorage", "test_boolean", true]'>Set Boolean (true)</button>
+      <button click='[
+        ["getLocalStorage", "test_number", "num"],
+        ["getLocalStorage", "test_boolean", "bool"],
+        ["setText", "#out4", "Number: { num + 10 }, Boolean: { bool }"]
+      ]'>Get Values & Add 10</button>
+    </div>
+  </section>
+
+  <!-- ── 5. Dynamic Variables ───────────────────────────── -->
+  <section>
+    <h2>5. Dynamic Variables</h2>
+    <p class="desc">Use values from inputs as the stored value.</p>
+    <div class="row">
+      <span class="label">Name:</span> <input id="dyn-name" type="text" value="DynamicUser">
+      <span class="label">Score:</span> <input id="dyn-score" type="number" value="95">
+    </div>
+    <div class="row">
+      <span class="label">Result:</span> 
+      <div class="target" id="out5">(empty)</div>
+    </div>
+    <div class="row">
+      <button click='[
+        ["getValue", "#dyn-name", "n"],
+        ["getValue", "#dyn-score", "s"],
+        ["setLocalStorage", "dynamic_data", {"user": "{ n }", "score": "{ s * 1 }"}]
+      ]'>Save Dynamic</button>
+      <button click='[
+        ["getLocalStorage", "dynamic_data", "data"],
+        ["setText", "#out5", "User: { data.user }, Score: { data.score }"]
+      ]'>Load Dynamic</button>
+    </div>
+  </section>
+
+  <!-- ── 6. Errors ──────────────────────────────────────── -->
+  <section>
+    <h2>6. Errors (Expected in Console)</h2>
+    <div class="row">
+      <span class="label">Result:</span> 
+      <div class="target" id="out6">(empty)</div>
+    </div>
+    <div class="row">
+      <button class="danger" click='["getLocalStorage"]'>Missing key argument</button>
+      <button class="danger" click='[
+        ["getLocalStorage", "missing_key", "val"],
+        ["setText", "#out6", "Value is: { val }"]
+      ]'>Get Non-Existent Key (returns undefined)</button>
+      <button class="danger" click='["setLocalStorage", "no_value_key"]'>Set without value (schema error)</button>
+      <button click='[
+        ["setLocalStorage", "corrupt_data", "not-a-json-string"],
+        ["log", "Stored raw string in localStorage"]
+      ]'>Store Raw String (not JSON)</button>
+      <button click='[
+        ["getLocalStorage", "corrupt_data", "v"],
+        ["setText", "#out6", "Fallback value: { v }"]
+      ]'>Read Corrupt Data (Fallback to String)</button>
+    </div>
+  </section>
+
+    <!-- ── 7. Remove LocalStorage ────────────────────────── -->
+  <section>
+    <h2>7. Remove LocalStorage</h2>
+    <p class="desc">Remove a specific key or clear all localStorage.</p>
+    <div class="row">
+      <span class="label">Target:</span>
+      <div class="target" id="out7">(empty)</div>
+    </div>
+    <div class="row">
+      <button click='["setLocalStorage", "remove_test", "hello"]'>Set Test Key</button>
+      <button click='[
+        ["removeLocalStorage", "remove_test"],
+        ["getLocalStorage", "remove_test", "v"],
+        ["setText", "#out7", "Value after remove: { v }"]
+      ]'>Remove Specific Key</button>
+    </div>
+    <div class="row">
+      <button click='["setLocalStorage", "key1", "a"]'>Set key1</button>
+      <button click='["setLocalStorage", "key2", "b"]'>Set key2</button>
+      <button click='[
+        ["removeLocalStorage"],
+        ["getLocalStorage", "key1", "v1"],
+        ["getLocalStorage", "key2", "v2"],
+        ["setText", "#out7", "After clear: key1={ v1 }, key2={ v2 }"]
+      ]'>Clear All</button>
+    </div>
+  </section>
+  
+  <script type="module" src="./setup.js"></script>
+</body>
+</html>

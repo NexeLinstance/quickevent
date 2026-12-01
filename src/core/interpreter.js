@@ -78,15 +78,18 @@ export async function runEffects(effects, ctx) {
       }
       needAwaitPrev = false;
 
+      const needsCopy = (name === 'for' || name === 'callFunc');
+      
+      const runBody = (body) => {
+        const newCtx = needsCopy 
+          ? { ...ctx, ifStack: [...ctx.ifStack], loopStack: [...ctx.loopStack] }
+          : ctx;
+        return runEffects(body, newCtx);
+      };
+
       const promise = (async () => {
         try {
-          await desc.run(ctx, rawArgs, {
-            runBody: body => runEffects(body, {
-              ...ctx,
-              ifStack: [...ctx.ifStack],
-              loopStack: [...ctx.loopStack],
-            }),
-          });
+          await desc.run(ctx, rawArgs, { runBody });
         } catch (err) {
           ctx.report(err, { command: commandInfo });
         }

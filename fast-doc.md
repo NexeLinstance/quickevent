@@ -1605,6 +1605,61 @@ To prevent unwanted errors, QuickEvent logs a Warning in the browser console so 
 
 
 
+## 🗄️ LocalStorage Management
+
+Browsers provide a storage space called `localStorage` where you can persist data (even after closing the browser). Unlike cookies, its size is much larger (around 5MB) and data is not sent to the server on every request. However, it **only supports Strings**. QuickEvent solves this limitation so you can directly store arrays and objects (JSON) as well.
+
+### 📝 Saving Data (setLocalStorage)
+
+```python
+["setLocalStorage", "key", "value"]
+```
+
+➕ **Index 1:** The key name.
+➕ **Index 2:** The value to store. Can be a string, number, boolean, array, or object.
+
+🧾 **Example:**
+```python
+["setLocalStorage", "theme", "dark"]
+["setLocalStorage", "user", {"name": "Alex", "age": 43}]
+["setLocalStorage", "tags", ["t1", "t2"]]
+```
+
+### 📝 Reading Data (getLocalStorage)
+
+```python
+["getLocalStorage", "key"]
+["getLocalStorage", "key", "alias"]
+```
+
+➕ **Index 1:** The key name.
+➕ **Index 2:** (Optional) The variable name to store the retrieved value.
+
+🧾 **Example:**
+```python
+["getLocalStorage", "user", "u"],
+["setText", "#out", "Name: { u.name }, Age: { u.age }"]
+```
+
+💡 **Note:** If the data previously stored in `localStorage` is not valid JSON (e.g., stored with raw JavaScript), `getLocalStorage` returns it as a raw string.
+
+### 📝 Removing Data (removeLocalStorage)
+
+```python
+["removeLocalStorage", "key"]
+["removeLocalStorage"]
+```
+
+➕ **Index 1:** (Optional) The key name. If omitted, the entire `localStorage` is cleared.
+
+🧾 **Example:**
+```python
+["removeLocalStorage", "theme"]  # Remove one key
+["removeLocalStorage"]           # Clear all
+```
+
+⚠️ **Security Note:** In Incognito mode, some browsers may block access to `localStorage`. QuickEvent handles this error, but if it fails, a warning is logged to the console.
+
 
 
 

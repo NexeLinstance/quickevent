@@ -313,6 +313,95 @@
     ]'>two chains</button>
   </section>
 
+
+    <!-- ── Test 16: Toggle Attribute with if/else ────────── -->
+  <section>
+    <h2>16. Toggle Attribute (if/else)</h2>
+    <p class="desc">
+      This tests a specific scenario where <code>if</code> and <code>else</code> must operate on the same shared state to toggle a <code>data-collapse</code> attribute on an element.
+    </p>
+    
+    <div class="row">
+      <span class="label">Target:</span> 
+      <div id="toggle-target" class="target" data-collapse="false">
+        data-collapse: <span id="toggle-status">false</span>
+      </div>
+    </div>
+
+    <div class="row">
+<button click='[
+  ["getAttr", "#toggle-target", ["data-collapse", "dc"]],
+  ["if", "{ dc == &quot;true&quot; }", [
+    ["setAttr", "#toggle-target", "data-collapse", "false"],
+    ["setText", "#toggle-status", "false"]
+  ]],
+  ["else", [
+    ["setAttr", "#toggle-target", "data-collapse", "true"],
+    ["setText", "#toggle-status", "true"]
+  ]]
+]'>
+  Toggle Attribute (if/else)
+</button>
+
+      
+      <button click='[
+        ["setAttr", "#toggle-target", "data-collapse", "false"],
+        ["setText", "#toggle-status", "false"]
+      ]'>
+        Reset to false
+      </button>
+    </div>
+    <div class="expected">
+      <b>Expected behavior:</b>
+      <ul>
+        <li>First click: sets <code>data-collapse</code> to <code>true</code> and updates status text to "true".</li>
+        <li>Second click: sets <code>data-collapse</code> to <code>false</code> and updates status text to "false".</li>
+        <li>If <code>else</code> is broken, it will always stay "true" after the first click.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ── Test 17: Nested if with Shared State ───────────── -->
+  <section>
+    <h2>17. Nested if with Shared State</h2>
+    <p class="desc">
+      This tests that nested <code>if</code> blocks don't interfere with the outer <code>if/else</code> chain.
+    </p>
+    
+    <div class="row">
+      <span class="label">Input:</span> <input id="nested-input" type="number" value="5">
+      <span class="label">Target:</span> <div class="target" id="nested-target">(empty)</div>
+    </div>
+
+    <div class="row">
+      <button click='[
+        ["getValue", "#nested-input", "n"],
+        ["setText", "#nested-target", ""],
+        ["if", "{ n * 1 > 0 }", [
+          ["if", "{ n * 1 > 10 }", [
+            ["setText", "#nested-target", "very large"]
+          ], [
+            ["setText", "#nested-target", "large"]
+          ]]
+        ]],
+        ["else", [
+          ["setText", "#nested-target", "non-positive"]
+        ]]
+      ]'>
+        Run Nested Check
+      </button>
+    </div>
+    <div class="expected">
+      <b>Expected behavior:</b>
+      <ul>
+        <li>If n > 10: "very large"</li>
+        <li>If 0 < n <= 10: "large"</li>
+        <li>If n <= 0: "non-positive"</li>
+        <li>If the nested if corrupts the outer stack, the outer else might execute incorrectly.</li>
+      </ul>
+    </div>
+  </section>
+
   <!-- ── Errors ──────────────────────────────────────────── -->
   <section>
     <h2>15. Errors (expected)</h2>
