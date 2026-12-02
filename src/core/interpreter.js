@@ -3,6 +3,7 @@ import { resolveAll, resolveSourceArgs } from './resolver.js';
 import { validateSafe } from './schema.js';
 import { normalizeError } from './errors.js';
 import { renderTemplate } from '../expr/template.js';
+import { logger } from './logger.js'; 
 
 export async function runEffects(effects, ctx) {
   const list = Array.isArray(effects[0]) ? effects : [effects];
@@ -41,7 +42,7 @@ export async function runEffects(effects, ctx) {
 
     const [name, ...rawArgs] = effect;
     const commandInfo = { name, index: i };
-
+    logger.debug(`[interpreter] command[${i}]:`, name, rawArgs);
     if (name === 'then') {
       needAwaitPrev = true;
       continue;

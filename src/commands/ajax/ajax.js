@@ -91,6 +91,16 @@ function injectHeadLinks(htmlString) {
   }
 }
 
+function sanitizeHeaders(h) {
+  const out = {};
+  for (const [k, v] of Object.entries(h)) {
+    const kl = String(k).toLowerCase();
+    if (kl === 'cookie' || kl === 'authorization' || kl === 'host') continue;
+    out[k] = String(v);
+  }
+  return out;
+}
+
 export default {
   name: 'ajax',
   kind: 'source',
@@ -135,13 +145,13 @@ export default {
     // Create the promise and store it so ajaxSuccess/ajaxError can await it.
     const promise = (async () => {
       try {
-        const res = await fetch(finalUrl, {
-          method: upperMethod === 'JSON' ? 'POST' : upperMethod,
-          headers,
-          body: fetchBody,
-          credentials: 'same-origin',
-          mode: 'cors',
-        });
+      const res = await fetch(finalUrl, {
+        method: upperMethod === 'JSON' ? 'POST' : upperMethod,
+        headers: sanitizeHeaders(headers),
+        body: fetchBody,
+        credentials: 'same-origin', 
+        mode: 'cors',
+      });
 
         const contentType = res.headers.get('content-type') || '';
         let responseData = null;

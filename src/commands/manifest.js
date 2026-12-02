@@ -20,6 +20,9 @@ import getElement from './dom/getElement.js';
 import setJson from './json/setJson.js';
 import getJson from './json/getJson.js';
 import storage from './storage/index.js';
+import varCmd from './var/index.js';
+import createFunc from './func/createFunc.js';
+import callFunc from './func/callFunc.js';
 
 const allCommands = [
   ...text,
@@ -37,12 +40,14 @@ const allCommands = [
   ...dialog,
   ...modal,
   ...tick,
-  ...func,
+  // ...func,
+  ... [createFunc, callFunc],
   ...collapse,
   getElement,
     setJson,
   getJson,
   ...storage,
+  ...varCmd,
 ];
 
 

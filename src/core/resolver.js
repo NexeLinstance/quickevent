@@ -1,7 +1,7 @@
 // src/core/resolver.js
 import { renderTemplate } from '../expr/template.js';
 import { createError } from './errors.js';
-
+import { logger } from './logger.js';
 // Resolve a single argument.
 // - "this"          → ctx.element
 // - ["getText", ...]→ run the source command, return its value
@@ -10,6 +10,7 @@ import { createError } from './errors.js';
 // - { key: value }  → resolve each value (literal object)
 // - anything else   → returned as-is
 export async function resolveArg(arg, ctx) {
+  logger.debug(`[resolver] resolveArg:`, arg);
   // "this"
   if (arg === 'this') {
     return ctx.element ?? null;

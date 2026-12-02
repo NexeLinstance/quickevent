@@ -2,8 +2,13 @@
 let purifier = null;
 
 const PURIFY_CONFIG = {
-  FORBID_TAGS: ['base', 'style', 'iframe', 'object', 'embed'],
-  ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto|tel):|[^a-z]|[a-z+.\-]+(?:[^a-z+.\-:]|$))/i,
+  ALLOWED_TAGS: ['b', 'i', 'em', 'strong', 'a', 'p', 'br', 'ul', 'ol', 'li', 'span', 'div', 'pre', 'code'],
+  ALLOWED_ATTR: ['href', 'title', 'target', 'class', 'id', 'rel'],
+  FORBID_TAGS: ['script', 'style', 'iframe', 'object', 'embed', 'form', 'input', 'button', 'textarea', 'select', 'base', 'meta', 'link'],
+  FORBID_ATTR: ['onerror', 'onload', 'onclick', 'onmouseover', 'onfocus', 'onblur', 'onchange', 'onsubmit', 'srcdoc', 'formaction'],
+  ALLOW_DATA_ATTR: false,  
+  USE_PROFILES: { html: true },
+  RETURN_TRUSTED_TYPE: false, 
 };
 
 const purifyPromise = (async () => {
@@ -22,9 +27,7 @@ export async function cleanHtml(html) {
   if (html == null) return '';
   const str = String(html);
 
-  if (!purifier) {
-    await purifyPromise;
-  }
+  if (!purifier) await purifyPromise;
 
   if (!purifier) {
     console.warn('[QE] Security: DOMPurify is not available. HTML insertion blocked for safety.');

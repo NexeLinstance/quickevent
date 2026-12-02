@@ -1,36 +1,21 @@
 // src/core/reporter.js
 import { normalizeError } from './errors.js';
-
-// ─────────────────────────────────────────────────────────────
-// Sinks
-// ─────────────────────────────────────────────────────────────
+import { logger } from './logger.js';
 
 export function consoleSink(error) {
   const label = `[QE ${error.code}] ${error.phase}`;
+  logger.error(`${label} — ${error.message}`);
 
-  console.error(`${label} — ${error.message}`);
-
-  if (error.hint) {
-    console.info(`  hint: ${error.hint}`);
-  }
-
-  if (error.command) {
-    console.info(`  command: "${error.command.name}" (index ${error.command.index})`);
-  }
-  if (error.element) {
-    const el = error.element;
-    console.info(`  element: <${el.tagName?.toLowerCase()}>`);
-  }
-  if (error.attribute) {
-    console.info(`  attribute: ${error.attribute}`);
-  }
+  if (error.hint) logger.info(`  hint: ${error.hint}`);
+  if (error.command) logger.info(`  command: "${error.command.name}" (index ${error.command.index})`);
+  if (error.element) logger.info(`  element: <${error.element.tagName?.toLowerCase()}>`);
+  if (error.attribute) logger.info(`  attribute: ${error.attribute}`);
 
   if (error.cause) {
-    console.groupCollapsed('  cause:');
-    console.error(error.cause);
-    console.groupEnd();
+    logger.debug('  cause:', error.cause);
   }
 }
+
 
 export function memorySink(error) {
   if (typeof window !== 'undefined') {
