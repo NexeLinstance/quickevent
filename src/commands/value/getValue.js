@@ -1,5 +1,6 @@
 // src/commands/value/getValue.js
 import { renderTemplate } from '../../expr/template.js';
+import { parseValue } from '../../core/parseValue.js';
 
 export default {
   name: 'getValue',
@@ -10,18 +11,16 @@ export default {
     const els = ctx.dom.query(selector);
     if (!els.length) return undefined;
 
-    const values = els
-      .map(el => el.value)
-      .filter(v => v != null);
+    const rawValues = els.map(el => el.value).filter(v => v != null);
+    if (!rawValues.length) return undefined;
 
-    if (!values.length) return undefined;
-
+    const values = rawValues.map(parseValue);
     const value = values.length === 1 ? values[0] : values;
 
     if (alias) ctx.vars[alias] = value;
 
     if (expr && typeof expr === 'string' && expr.includes('{')) {
-      const result = renderTemplate(expr, ctx.vars);
+      const result = renderTemplate(expr, ctx.vars, ctx);
       if (result.store) ctx.vars[result.store.key] = result.store.value;
       return result.value;
     }

@@ -2,6 +2,7 @@
 import { resolveAll, resolveSourceArgs } from './resolver.js';
 import { validateSafe } from './schema.js';
 import { normalizeError } from './errors.js';
+import { renderTemplate } from '../expr/template.js';
 
 export async function runEffects(effects, ctx) {
   const list = Array.isArray(effects[0]) ? effects : [effects];
@@ -13,6 +14,19 @@ export async function runEffects(effects, ctx) {
   for (let i = 0; i < list.length; i++) {
     const effect = list[i];
 
+   
+    if (typeof effect === 'string' && effect.includes('{')) {
+      try {
+        const result = renderTemplate(effect, ctx.vars, ctx);
+        if (result.store) {
+          ctx.vars[result.store.key] = result.store.value;
+        }
+      } catch (err) {
+        ctx.report(err, { command: { name: 'expression', index: i } });
+      }
+      continue;
+    }
+
     if (!Array.isArray(effect) || typeof effect[0] !== 'string') {
       ctx.report(
         normalizeError(
@@ -23,6 +37,7 @@ export async function runEffects(effects, ctx) {
       );
       continue;
     }
+
 
     const [name, ...rawArgs] = effect;
     const commandInfo = { name, index: i };
@@ -41,6 +56,7 @@ export async function runEffects(effects, ctx) {
     }
 
     // ── wait: special case ─────────────────────────────────
+
     if (name === 'wait') {
       if (pending.length) {
         await Promise.all(pending);

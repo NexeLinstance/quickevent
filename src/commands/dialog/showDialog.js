@@ -16,6 +16,7 @@ function resetDialogStyles(dialog) {
     padding: '0px',
     outline: 'none',
     boxShadow: 'none',
+    position: 'fixed',    
     zIndex: '999999',
     left: '0px',
     top: '0px',
@@ -29,30 +30,17 @@ function resetDialogStyles(dialog) {
 
 function getAnchorRect(anchor) {
   if (anchor === 'viewport') {
-    return { top: window.scrollY, left: window.scrollX, width: window.innerWidth, height: window.innerHeight };
+    return { top: 0, left: 0, width: window.innerWidth, height: window.innerHeight };
   }
   if (anchor === 'body') {
     return { top: 0, left: 0, width: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight };
   }
   if (anchor instanceof Element) {
-    const rect = anchor.getBoundingClientRect();
-    return { 
-      top: rect.top + window.scrollY, 
-      left: rect.left + window.scrollX, 
-      width: rect.width, 
-      height: rect.height 
-    };
+    return anchor.getBoundingClientRect();
   }
   if (typeof anchor === 'string') {
     const el = document.querySelector(anchor);
-    if (!el) return { top: 0, left: 0, width: 0, height: 0 };
-    const rect = el.getBoundingClientRect();
-    return { 
-      top: rect.top + window.scrollY, 
-      left: rect.left + window.scrollX, 
-      width: rect.width, 
-      height: rect.height 
-    };
+    return el ? el.getBoundingClientRect() : { top: 0, left: 0, width: 0, height: 0 };
   }
   return { top: 0, left: 0, width: 0, height: 0 };
 }
@@ -61,29 +49,7 @@ function positionDialog(dialog, dialogConfig, anchorConfig) {
   const [, posStr, offsetX, offsetY] = dialogConfig;
   const [anchorSelector, anchorPosStr] = anchorConfig;
 
-  const isFixed = anchorSelector === 'viewport';
-  
-  dialog.style.position = isFixed ? 'fixed' : 'absolute';
-
-  let anchorRect;
-  if (isFixed) {
-    anchorRect = { top: 0, left: 0, width: window.innerWidth, height: window.innerHeight };
-  } else if (anchorSelector === 'body') {
-    anchorRect = { top: 0, left: 0, width: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight };
-  } else {
-    let el = typeof anchorSelector === 'string' ? document.querySelector(anchorSelector) : anchorSelector;
-    if (!el) {
-      anchorRect = { top: 0, left: 0, width: 0, height: 0 };
-    } else {
-      const rect = el.getBoundingClientRect();
-      anchorRect = {
-        top: rect.top + window.scrollY,
-        left: rect.left + window.scrollX,
-        width: rect.width,
-        height: rect.height
-      };
-    }
-  }
+  const anchorRect = getAnchorRect(anchorSelector);
 
   const [dPosX, dPosY] = posStr.split('-');
   const [aPosX, aPosY] = anchorPosStr.split('-');
@@ -109,7 +75,7 @@ function runFadeAnimation(dialog, targetOpacity, duration, delay, onEnd) {
 
   const anim = dialog.animate([{ opacity: currentOpacity }, { opacity: targetOpacity }], {
     duration: duration,
-    delay: delay, 
+    delay: delay,
     easing: 'ease-out',
     fill: 'forwards'
   });
@@ -126,9 +92,7 @@ function runFadeAnimation(dialog, targetOpacity, duration, delay, onEnd) {
 }
 
 function fadeIn(dialog, dialogConfig, anchorConfig, duration, delay) {
-  if (dialog.parentElement !== document.body) {
-    document.body.appendChild(dialog);
-  }
+  // 🔑 انتقال حذف شد. دیالوگ در جای اصلی خودش (داخل اسکوپ) می‌مونه.
   
   resetDialogStyles(dialog);
   
@@ -220,20 +184,12 @@ function showDialog(dialog, dialogConfig, anchorConfig, autoHide, duration, fade
     dialog.getAnimations().forEach(a => a.cancel());
     setDialogState(dialog, 'idle');
     
-    if (dialog.parentElement !== document.body) {
-      document.body.appendChild(dialog);
-    }
-    
     if (!dialog.open) dialog.show();
     resetDialogStyles(dialog);
     
     if (dialogConfig && anchorConfig) {
       positionDialog(dialog, dialogConfig, anchorConfig);
     }
-
-  
-    dialog.style.opacity = '0';
-    dialog.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 0, delay: delay, fill: 'forwards' });
   }
 
   if (autoHide) bindAutoHide(dialog, duration);
