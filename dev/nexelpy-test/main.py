@@ -21,10 +21,13 @@ async def index():
         ["getElement","#myDiv","D"],
         "{D['data-my-number'] +=1}",
         "{D.disabled=True}",
-       ["log", "{D['data-my-number']}"],
+       ["log", "{D['data-my-number']}"], 
+    ["setText"]
     ])
 
     return x.RESPONSE()
 
 if __name__ == "__main__":
     app.run()
+
+

@@ -65,4 +65,4 @@ const commands = allCommands.filter((cmd, i) => {
 
 console.log(`✅ Loaded ${commands.length} valid commands out of ${allCommands.length}`);
 
-export default allCommands;
+export default commands;

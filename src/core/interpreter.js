@@ -3,7 +3,7 @@ import { resolveAll, resolveSourceArgs } from './resolver.js';
 import { validateSafe } from './schema.js';
 import { normalizeError } from './errors.js';
 import { renderTemplate } from '../expr/template.js';
-import { logger } from './logger.js'; 
+import { logger } from './logger.js';
 
 export async function runEffects(effects, ctx) {
   const list = Array.isArray(effects[0]) ? effects : [effects];
@@ -12,18 +12,31 @@ export async function runEffects(effects, ctx) {
   let needAwaitPrev = false;
   let prevPromise = null;
 
+  const isDev = logger.isDevMode();
+  const startTime = isDev ? performance.now() : 0;
+  const report = isDev ? [] : null;
+
   for (let i = 0; i < list.length; i++) {
     const effect = list[i];
 
-   
+    // ── Expression مستقل ──────────────────────────────────
     if (typeof effect === 'string' && effect.includes('{')) {
+      if (isDev) {
+        logger.debug(`[interpreter] expression[${i}]:`, effect);
+        report.push({ index: i, type: 'expression', code: effect, duration: 0, error: null });
+      }
+      const exprStart = isDev ? performance.now() : 0;
       try {
         const result = renderTemplate(effect, ctx.vars, ctx);
         if (result.store) {
           ctx.vars[result.store.key] = result.store.value;
         }
       } catch (err) {
+        if (isDev && report.length) report[report.length - 1].error = err.message;
         ctx.report(err, { command: { name: 'expression', index: i } });
+      }
+      if (isDev && report.length) {
+        report[report.length - 1].duration = performance.now() - exprStart;
       }
       continue;
     }
@@ -39,10 +52,14 @@ export async function runEffects(effects, ctx) {
       continue;
     }
 
-
     const [name, ...rawArgs] = effect;
     const commandInfo = { name, index: i };
-    logger.debug(`[interpreter] command[${i}]:`, name, rawArgs);
+
+    if (isDev) {
+      logger.debug(`[interpreter] command[${i}]:`, name, rawArgs);
+      report.push({ index: i, type: 'command', name, args: rawArgs, duration: 0, error: null });
+    }
+
     if (name === 'then') {
       needAwaitPrev = true;
       continue;
@@ -52,12 +69,13 @@ export async function runEffects(effects, ctx) {
     try {
       desc = ctx.registry.require(name);
     } catch (err) {
+      if (isDev) logger.debug(`[interpreter] unknown command "${name}" at index ${i}`);
+      if (isDev && report.length) report[report.length - 1].error = 'unknown command';
       ctx.report(err, { command: commandInfo });
       continue;
     }
 
     // ── wait: special case ─────────────────────────────────
-
     if (name === 'wait') {
       if (pending.length) {
         await Promise.all(pending);
@@ -79,10 +97,15 @@ export async function runEffects(effects, ctx) {
           continue;
         }
       }
+      const cmdStart = isDev ? performance.now() : 0;
       try {
         await desc.run(ctx, resolvedArgs);
       } catch (err) {
+        if (isDev && report.length) report[report.length - 1].error = err.message;
         ctx.report(err, { command: commandInfo });
+      }
+      if (isDev && report.length) {
+        report[report.length - 1].duration = performance.now() - cmdStart;
       }
       prevPromise = Promise.resolve();
       continue;
@@ -104,16 +127,21 @@ export async function runEffects(effects, ctx) {
         return runEffects(body, newCtx);
       };
 
+      const cmdStart = isDev ? performance.now() : 0;
       const promise = (async () => {
         try {
           await desc.run(ctx, rawArgs, { runBody });
         } catch (err) {
+          if (isDev && report.length) report[report.length - 1].error = err.message;
           ctx.report(err, { command: commandInfo });
         }
       })();
 
       prevPromise = promise;
       await promise;
+      if (isDev && report.length) {
+        report[report.length - 1].duration = performance.now() - cmdStart;
+      }
       continue;
     }
 
@@ -140,16 +168,21 @@ export async function runEffects(effects, ctx) {
       }
       needAwaitPrev = false;
 
+      const cmdStart = isDev ? performance.now() : 0;
       const promise = (async () => {
         try {
           await desc.resolve(ctx, resolvedArgs);
         } catch (err) {
+          if (isDev && report.length) report[report.length - 1].error = err.message;
           ctx.report(err, { command: commandInfo });
         }
       })();
 
       prevPromise = promise;
       await promise;
+      if (isDev && report.length) {
+        report[report.length - 1].duration = performance.now() - cmdStart;
+      }
       continue;
     }
 
@@ -175,6 +208,7 @@ export async function runEffects(effects, ctx) {
     }
     needAwaitPrev = false;
 
+    const cmdStart = isDev ? performance.now() : 0;
     const promise = (async () => {
       try {
         const result = desc.run(ctx, resolvedArgs);
@@ -182,16 +216,34 @@ export async function runEffects(effects, ctx) {
           await result;
         }
       } catch (err) {
+        if (isDev && report.length) report[report.length - 1].error = err.message;
         ctx.report(err, { command: commandInfo });
       }
     })();
 
     pending.push(promise);
     prevPromise = promise;
+    if (isDev && report.length) {
+      report[report.length - 1].duration = performance.now() - cmdStart;
+    }
   }
 
   if (pending.length) {
     await Promise.all(pending);
+  }
+
+  if (isDev && report.length) {
+    const totalDuration = performance.now() - startTime;
+    const elInfo = ctx.element
+      ? `<${ctx.element.tagName?.toLowerCase()}>${ctx.element.id ? `#${ctx.element.id}` : ''}${ctx.element.className ? `.${ctx.element.className.split(/\s+/).filter(Boolean).join('.')}` : ''}`
+      : 'none';
+    console.groupCollapsed(
+      `%c[QE] ${ctx.attribute || 'event'} on ${elInfo} (${totalDuration.toFixed(1)}ms)`,
+      'color:#0ea5e9;font-weight:bold'
+    );
+    console.table(report);
+    if (ctx.response) console.log('response:', ctx.response);
+    console.groupEnd();
   }
 }
 

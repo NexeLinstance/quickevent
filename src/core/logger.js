@@ -6,16 +6,12 @@ const state = {
   devMode: false,
   level: 'info',
   ready: false,
+  loading: true,
 };
 
-/**
- * Fetch config from the Nexelpy endpoint.
- * Falls back to window.QE_DEV_MODE or cookie if the endpoint is unavailable.
- */
 async function fetchConfig() {
-  // 1. Try endpoint first
   try {
-    const res = await fetch('/nexelpy/config-json', {
+    const res = await fetch('/nexelpy/quickevent/debug-mode', {
       credentials: 'same-origin',
       headers: { 'Accept': 'application/json' },
     });
@@ -24,49 +20,48 @@ async function fetchConfig() {
       if (data && typeof data === 'object') {
         if (data.dev_mode != null) state.devMode = Boolean(data.dev_mode);
         if (data.log_level && LEVELS[data.log_level] != null) state.level = data.log_level;
-        if (data.qe_debug != null) state.devMode = Boolean(data.qe_debug);
       }
-      state.ready = true;
-      return;
     }
   } catch {
-    // Endpoint unavailable — fall through
+    // Endpoint unavailable — production mode
   }
 
-  // 2. Fallback: window.QE_DEV_MODE
-  if (typeof window !== 'undefined' && window.QE_DEV_MODE != null) {
+  // Fallback
+  if (!state.devMode && typeof window !== 'undefined' && window.QE_DEV_MODE != null) {
     state.devMode = Boolean(window.QE_DEV_MODE);
-  } 
-  // 3. Fallback: cookie dev_mode
-  else if (typeof document !== 'undefined') {
+  } else if (!state.devMode && typeof document !== 'undefined') {
     const m = document.cookie.match(/(?:^|;\s*)dev_mode=([^;]*)/);
     if (m) state.devMode = m[1] === 'True' || m[1] === 'true';
   }
+
+  state.loading = false;
   state.ready = true;
 }
 
-// Kick off the fetch immediately (non-blocking).
 const configPromise = fetchConfig();
 
 export const logger = {
   ready: () => configPromise,
-
   isDevMode() { return state.devMode; },
+  isLoading() { return state.loading; },
   setDevMode(v) { state.devMode = Boolean(v); },
   setLevel(l) { if (LEVELS[l] != null) state.level = l; },
   getLevel() { return state.level; },
 
   debug(...args) {
+    if (state.loading) return;
     if (state.devMode && LEVELS.debug >= LEVELS[state.level]) {
       console.debug('%c[QE:debug]', 'color:#888', ...args);
     }
   },
   info(...args) {
+    if (state.loading) return;
     if (LEVELS.info >= LEVELS[state.level]) {
       console.info('%c[QE:info]', 'color:#0ea5e9', ...args);
     }
   },
   warn(...args) {
+    if (state.loading) return;
     if (LEVELS.warn >= LEVELS[state.level]) {
       console.warn('%c[QE:warn]', 'color:#f59e0b', ...args);
     }

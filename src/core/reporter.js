@@ -3,19 +3,32 @@ import { normalizeError } from './errors.js';
 import { logger } from './logger.js';
 
 export function consoleSink(error) {
-  const label = `[QE ${error.code}] ${error.phase}`;
-  logger.error(`${label} — ${error.message}`);
+  const isDev = logger.isDevMode();
 
-  if (error.hint) logger.info(`  hint: ${error.hint}`);
-  if (error.command) logger.info(`  command: "${error.command.name}" (index ${error.command.index})`);
-  if (error.element) logger.info(`  element: <${error.element.tagName?.toLowerCase()}>`);
-  if (error.attribute) logger.info(`  attribute: ${error.attribute}`);
+  if (isDev) {
+    // 🔑 حالت توسعه: همه‌چیز با جزئیات
+    const label = `[QE ${error.code}] ${error.phase}`;
+    logger.error(`${label} — ${error.message}`);
 
-  if (error.cause) {
-    logger.debug('  cause:', error.cause);
+    if (error.hint) logger.info(`  hint: ${error.hint}`);
+    if (error.command) logger.info(`  command: "${error.command.name}" (index ${error.command.index})`);
+    if (error.element) {
+      const el = error.element;
+      logger.info(`  element: <${el.tagName?.toLowerCase()}>${el.id ? `#${el.id}` : ''}${el.className ? `.${el.className}` : ''}`);
+    }
+    if (error.attribute) logger.info(`  attribute: ${error.attribute}`);
+
+    if (error.cause) {
+      logger.debug('  cause:', error.cause);
+    }
+  } else {
+
+    console.error(
+      `%c[QE] Command failed: ${error.command?.name ?? 'unknown'}`,
+      'color:#ef4444;font-weight:bold'
+    );
   }
 }
-
 
 export function memorySink(error) {
   if (typeof window !== 'undefined') {
@@ -23,6 +36,7 @@ export function memorySink(error) {
     window.__QE_ERRORS__.push(error);
   }
 }
+
 
 // ─────────────────────────────────────────────────────────────
 // Reporter

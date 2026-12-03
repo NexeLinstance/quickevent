@@ -66,13 +66,21 @@ export function tokenize(source) {
     }
 
     // Identifiers
-    if (/[A-Za-z_$]/.test(ch)) {
-      let j = i;
-      while (j < source.length && /[A-Za-z0-9_$]/.test(source[j])) j++;
-      tokens.push({ type: T_IDENT, value: source.slice(i, j), pos: i });
-      i = j;
-      continue;
-    }
+if (/[A-Za-z_$]/.test(ch)) {
+  let j = i;
+  while (j < source.length && /[A-Za-z0-9_$]/.test(source[j])) j++;
+  
+  let value = source.slice(i, j);
+  
+  // 🔑 Python-style booleans and None → JS equivalents
+  if (value === 'True') value = 'true';
+  else if (value === 'False') value = 'false';
+  else if (value === 'None') value = 'null';
+  
+  tokens.push({ type: T_IDENT, value, pos: i });
+  i = j;
+  continue;
+}
 
     // Operators / punctuation
     let matched = false;
