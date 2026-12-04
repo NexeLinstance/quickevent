@@ -19,10 +19,9 @@ export async function runEffects(effects, ctx) {
   for (let i = 0; i < list.length; i++) {
     const effect = list[i];
 
-    // ── Expression مستقل ──────────────────────────────────
+    // ── Expression  ──────────────────────────────────
     if (typeof effect === 'string' && effect.includes('{')) {
       if (isDev) {
-        logger.debug(`[interpreter] expression[${i}]:`, effect);
         report.push({ index: i, type: 'expression', code: effect, duration: 0, error: null });
       }
       const exprStart = isDev ? performance.now() : 0;
@@ -33,7 +32,7 @@ export async function runEffects(effects, ctx) {
         }
       } catch (err) {
         if (isDev && report.length) report[report.length - 1].error = err.message;
-        ctx.report(err, { command: { name: 'expression', index: i } });
+        if (!isDev) ctx.report(err, { command: { name: 'expression', index: i } });
       }
       if (isDev && report.length) {
         report[report.length - 1].duration = performance.now() - exprStart;
@@ -42,13 +41,15 @@ export async function runEffects(effects, ctx) {
     }
 
     if (!Array.isArray(effect) || typeof effect[0] !== 'string') {
-      ctx.report(
-        normalizeError(
-          new Error('Command must be an array starting with a string name.'),
-          { command: { name: String(effect?.[0]), index: i } }
-        ),
+      const err = normalizeError(
+        new Error('Command must be an array starting with a string name.'),
         { command: { name: String(effect?.[0]), index: i } }
       );
+      if (isDev) {
+        report.push({ index: i, type: 'invalid', code: String(effect), duration: 0, error: err.message });
+      } else {
+        ctx.report(err, { command: { name: String(effect?.[0]), index: i } });
+      }
       continue;
     }
 
@@ -56,7 +57,6 @@ export async function runEffects(effects, ctx) {
     const commandInfo = { name, index: i };
 
     if (isDev) {
-      logger.debug(`[interpreter] command[${i}]:`, name, rawArgs);
       report.push({ index: i, type: 'command', name, args: rawArgs, duration: 0, error: null });
     }
 
@@ -69,9 +69,8 @@ export async function runEffects(effects, ctx) {
     try {
       desc = ctx.registry.require(name);
     } catch (err) {
-      if (isDev) logger.debug(`[interpreter] unknown command "${name}" at index ${i}`);
-      if (isDev && report.length) report[report.length - 1].error = 'unknown command';
-      ctx.report(err, { command: commandInfo });
+      if (isDev && report.length) report[report.length - 1].error = err.message;
+      else ctx.report(err, { command: commandInfo });
       continue;
     }
 
@@ -87,13 +86,15 @@ export async function runEffects(effects, ctx) {
       try {
         resolvedArgs = await resolveAll(rawArgs, ctx);
       } catch (err) {
-        ctx.report(err, { command: commandInfo });
+        if (isDev && report.length) report[report.length - 1].error = err.message;
+        else ctx.report(err, { command: commandInfo });
         continue;
       }
       if (desc.schema) {
         const schemaErr = validateSafe(name, desc.schema, resolvedArgs);
         if (schemaErr) {
-          ctx.report(schemaErr, { command: commandInfo });
+          if (isDev && report.length) report[report.length - 1].error = schemaErr.message;
+          else ctx.report(schemaErr, { command: commandInfo });
           continue;
         }
       }
@@ -102,7 +103,7 @@ export async function runEffects(effects, ctx) {
         await desc.run(ctx, resolvedArgs);
       } catch (err) {
         if (isDev && report.length) report[report.length - 1].error = err.message;
-        ctx.report(err, { command: commandInfo });
+        else ctx.report(err, { command: commandInfo });
       }
       if (isDev && report.length) {
         report[report.length - 1].duration = performance.now() - cmdStart;
@@ -133,7 +134,7 @@ export async function runEffects(effects, ctx) {
           await desc.run(ctx, rawArgs, { runBody });
         } catch (err) {
           if (isDev && report.length) report[report.length - 1].error = err.message;
-          ctx.report(err, { command: commandInfo });
+          else ctx.report(err, { command: commandInfo });
         }
       })();
 
@@ -151,14 +152,16 @@ export async function runEffects(effects, ctx) {
       try {
         resolvedArgs = await resolveSourceArgs(rawArgs, ctx);
       } catch (err) {
-        ctx.report(err, { command: commandInfo });
+        if (isDev && report.length) report[report.length - 1].error = err.message;
+        else ctx.report(err, { command: commandInfo });
         continue;
       }
 
       if (desc.schema) {
         const schemaErr = validateSafe(name, desc.schema, resolvedArgs);
         if (schemaErr) {
-          ctx.report(schemaErr, { command: commandInfo });
+          if (isDev && report.length) report[report.length - 1].error = schemaErr.message;
+          else ctx.report(schemaErr, { command: commandInfo });
           continue;
         }
       }
@@ -174,7 +177,7 @@ export async function runEffects(effects, ctx) {
           await desc.resolve(ctx, resolvedArgs);
         } catch (err) {
           if (isDev && report.length) report[report.length - 1].error = err.message;
-          ctx.report(err, { command: commandInfo });
+          else ctx.report(err, { command: commandInfo });
         }
       })();
 
@@ -191,14 +194,16 @@ export async function runEffects(effects, ctx) {
     try {
       resolvedArgs = await resolveAll(rawArgs, ctx);
     } catch (err) {
-      ctx.report(err, { command: commandInfo });
+      if (isDev && report.length) report[report.length - 1].error = err.message;
+      else ctx.report(err, { command: commandInfo });
       continue;
     }
 
     if (desc.schema) {
       const schemaErr = validateSafe(name, desc.schema, resolvedArgs);
       if (schemaErr) {
-        ctx.report(schemaErr, { command: commandInfo });
+        if (isDev && report.length) report[report.length - 1].error = schemaErr.message;
+        else ctx.report(schemaErr, { command: commandInfo });
         continue;
       }
     }
@@ -217,7 +222,7 @@ export async function runEffects(effects, ctx) {
         }
       } catch (err) {
         if (isDev && report.length) report[report.length - 1].error = err.message;
-        ctx.report(err, { command: commandInfo });
+        else ctx.report(err, { command: commandInfo });
       }
     })();
 
@@ -234,13 +239,15 @@ export async function runEffects(effects, ctx) {
 
   if (isDev && report.length) {
     const totalDuration = performance.now() - startTime;
+    const hasError = report.some(r => r.error);
     const elInfo = ctx.element
       ? `<${ctx.element.tagName?.toLowerCase()}>${ctx.element.id ? `#${ctx.element.id}` : ''}${ctx.element.className ? `.${ctx.element.className.split(/\s+/).filter(Boolean).join('.')}` : ''}`
       : 'none';
-    console.groupCollapsed(
-      `%c[QE] ${ctx.attribute || 'event'} on ${elInfo} (${totalDuration.toFixed(1)}ms)`,
-      'color:#0ea5e9;font-weight:bold'
-    );
+    const title = `[QE] ${ctx.attribute || 'event'} on ${elInfo} (${totalDuration.toFixed(1)}ms)${hasError ? ' ❌' : ''}`;
+    
+    const color = hasError ? '#ef4444' : '#0ea5e9';
+    
+    console.groupCollapsed(`%c${title}`, `color:${color};font-weight:bold`);
     console.table(report);
     if (ctx.response) console.log('response:', ctx.response);
     console.groupEnd();

@@ -6,7 +6,7 @@ export function consoleSink(error) {
   const isDev = logger.isDevMode();
 
   if (isDev) {
-    // 🔑 حالت توسعه: همه‌چیز با جزئیات
+
     const label = `[QE ${error.code}] ${error.phase}`;
     logger.error(`${label} — ${error.message}`);
 

@@ -10,7 +10,7 @@ import { logger } from './logger.js';
 // - { key: value }  → resolve each value (literal object)
 // - anything else   → returned as-is
 export async function resolveArg(arg, ctx) {
-  logger.debug(`[resolver] resolveArg:`, arg);
+  // logger.debug(`[resolver] resolveArg:`, arg);
   // "this"
   if (arg === 'this') {
     return ctx.element ?? null;
