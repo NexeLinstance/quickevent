@@ -1,11 +1,16 @@
 // src/commands/dom/getElement.js
 import { parseValue, serializeValue } from '../../core/parseValue.js';
+import { queryWithDiag, diag, truncateValue } from '../../core/diagnose.js';
 
+// ------------------------
+// wrapValue: Deep Proxy for arrays/objects
+// ------------------------
 function wrapValue(value, onMutate) {
   if (value == null || typeof value !== 'object') return value;
   if (value.__qeWrapped) return value.__qeWrapped;
 
   const isArray = Array.isArray(value);
+
   const proxy = new Proxy(value, {
     get(target, prop) {
       const val = target[prop];
@@ -37,6 +42,9 @@ function wrapValue(value, onMutate) {
   return proxy;
 }
 
+// ------------------------
+// getDataProxy
+// ------------------------
 function getDataProxy(el) {
   if (el.__qeDataProxy) return el.__qeDataProxy;
 
@@ -45,26 +53,27 @@ function getDataProxy(el) {
       if (typeof prop === 'symbol') return undefined;
       const kebab = String(prop).replace(/([A-Z])/g, '-$1').toLowerCase();
       const raw = el.getAttribute(`data-${kebab}`);
+      if (raw === null) {
+        // ------------------------
+        // Removed diag for data-* not found (false positive)
+        // ------------------------
+        return undefined;
+      }
       const parsed = parseValue(raw);
       return wrapValue(parsed, () => {
         el.setAttribute(`data-${kebab}`, serializeValue(parsed));
       });
     },
-    set(target, prop, value) {
-      const kebab = String(prop).replace(/([A-Z])/g, '-$1').toLowerCase();
-      el.setAttribute(`data-${kebab}`, serializeValue(value));
-      return true;
-    },
-    has(target, prop) {
-      const kebab = String(prop).replace(/([A-Z])/g, '-$1').toLowerCase();
-      return el.hasAttribute(`data-${kebab}`);
-    },
+    // ... rest unchanged
   });
 
   Object.defineProperty(el, '__qeDataProxy', { value: proxy, enumerable: false });
   return proxy;
 }
 
+// ------------------------
+// getElementProp
+// ------------------------
 function getElementProp(el, prop) {
   if (prop in el && prop !== 'data' && prop !== 'dataset') {
     return el[prop];
@@ -73,7 +82,6 @@ function getElementProp(el, prop) {
     return getDataProxy(el);
   }
   
-  // فقط از getAttribute استفاده می‌کنیم
   const raw = el.getAttribute(prop);
   if (raw !== null) {
     const parsed = parseValue(raw);
@@ -82,7 +90,6 @@ function getElementProp(el, prop) {
     });
   }
   
-  // اگه نبود، شاید با data- باشه
   const kebab = String(prop).replace(/([A-Z])/g, '-$1').toLowerCase();
   const dataAttr = el.getAttribute(`data-${kebab}`);
   if (dataAttr !== null) {
@@ -95,13 +102,15 @@ function getElementProp(el, prop) {
   return undefined;
 }
 
+// ------------------------
+// setElementProp
+// ------------------------
 function setElementProp(el, prop, value) {
   if (prop in el && prop !== 'data' && prop !== 'dataset') {
     el[prop] = value;
     return;
   }
   
-  // اگر صفت بولین بولی باشد، setAttribute('', ...)
   if (value === true) {
     el.setAttribute(prop, '');
   } else if (value === false) {
@@ -111,6 +120,9 @@ function setElementProp(el, prop, value) {
   }
 }
 
+// ------------------------
+// wrapElement
+// ------------------------
 function wrapElement(el) {
   if (el.__qeProxy) return el.__qeProxy;
 
@@ -122,6 +134,9 @@ function wrapElement(el) {
         const val = target[prop];
         return typeof val === 'function' ? val.bind(target) : val;
       }
+      // ------------------------
+      // Removed diag for property not found (false positive)
+      // ------------------------
       return getElementProp(target, prop);
     },
     set(target, prop, value) {
@@ -142,6 +157,9 @@ function wrapElement(el) {
   return proxy;
 }
 
+// ------------------------
+// wrapElementArray
+// ------------------------
 function wrapElementArray(elements) {
   if (elements.__qeWrappedArray) return elements.__qeWrappedArray;
 
@@ -173,13 +191,20 @@ function wrapElementArray(elements) {
   return proxy;
 }
 
+// ------------------------
+// Command
+// ------------------------
 export default {
   name: 'getElement',
   kind: 'source',
   capabilities: ['dom.read'],
   schema: ['selector', 'string'],
+
+  // ------------------------
+  // resolve
+  // ------------------------
   resolve(ctx, [selector, alias]) {
-    const els = ctx.dom.query(selector);
+    const els = queryWithDiag(ctx, selector, 'getElement');
     if (!els.length) return undefined;
 
     const wrapped = els.map(wrapElement);

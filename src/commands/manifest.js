@@ -51,18 +51,18 @@ const allCommands = [
 ];
 
 
-const commands = allCommands.filter((cmd, i) => {
-  if (!cmd || typeof cmd !== 'object') {
-    console.error(`❌ Command at index ${i} is not an object:`, cmd);
-    return false;
-  }
-  if (typeof cmd.name !== 'string' || !cmd.name) {
-    console.error(`❌ Command at index ${i} has invalid name:`, cmd);
-    return false;
-  }
-  return true;
-});
+// const commands = allCommands.filter((cmd, i) => {
+//   if (!cmd || typeof cmd !== 'object') {
+//     console.error(`❌ Command at index ${i} is not an object:`, cmd);
+//     return false;
+//   }
+//   if (typeof cmd.name !== 'string' || !cmd.name) {
+//     console.error(`❌ Command at index ${i} has invalid name:`, cmd);
+//     return false;
+//   }
+//   return true;
+// });
 
-console.log(`✅ Loaded ${commands.length} valid commands out of ${allCommands.length}`);
+// console.log(`✅ Loaded ${commands.length} valid commands out of ${allCommands.length}`);
 
 export default commands;

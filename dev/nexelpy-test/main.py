@@ -21,8 +21,8 @@ async def index():
         ["getElement","#myDiv","D"],
         "{D['data-my-number'] +=1}",
         "{D.disabled=True}",
-       ["log", "{D['data-my-number']}"], 
-    ["setText"]
+    #    ["log", "{D['data-my-number']}"], 
+    # ["setText",123,"123"]
     ])
 
     return x.RESPONSE()

@@ -1,33 +1,44 @@
 // src/commands/util/debounce.js
+import { diag } from '../../core/diagnose.js';
 
-// Store debounce timers per element
+// ------------------------
+// Timer store
+// ------------------------
 const debounceTimers = new WeakMap();
 
+// ------------------------
+// Command
+// ------------------------
 export default {
   name: 'debounce',
   kind: 'flow',
   blocking: true,
   schema: ['number'],
+
+  // ------------------------
+  // run
+  // ------------------------
   async run(ctx, [ms]) {
-    // If there's an existing timer for this element, cancel it
     if (ctx.element) {
       const existingTimer = debounceTimers.get(ctx.element);
       if (existingTimer) {
         clearTimeout(existingTimer);
         debounceTimers.delete(ctx.element);
+        diag('debug', 'debounce', `cancelled previous timer on <${ctx.element.tagName?.toLowerCase()}>`);
       }
     }
 
-    // Create a promise that resolves after `ms` milliseconds
-    return new Promise((resolve, reject) => {
+    diag('debug', 'debounce', `waiting ${ms}ms`);
+
+    return new Promise((resolve) => {
       const timer = setTimeout(() => {
         if (ctx.element) {
           debounceTimers.delete(ctx.element);
         }
+        diag('debug', 'debounce', 'timer fired');
         resolve();
       }, ms);
 
-      // Store the timer so it can be cancelled by the next event
       if (ctx.element) {
         debounceTimers.set(ctx.element, timer);
       }

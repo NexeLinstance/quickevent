@@ -1,6 +1,7 @@
 // src/commands/attr/getAttr.js
 import { renderTemplate } from '../../expr/template.js';
 import { parseValue } from '../../core/parseValue.js';
+import { diag, queryWithDiag, attrMiss } from '../../core/diagnose.js';
 
 function splitKeyAndAlias(spec) {
   if (Array.isArray(spec)) {
@@ -20,7 +21,10 @@ export default {
     const [selector, spec, maybeExpr] = args;
 
     const { key, alias: specAlias } = splitKeyAndAlias(spec);
-    if (!key) return undefined;
+    if (!key) {
+      diag('error', 'getAttr', 'missing attribute key', { args });
+      return undefined;
+    }
 
     let alias = specAlias;
     let expr = null;
@@ -36,14 +40,16 @@ export default {
     if (selector instanceof Element) {
       els = [selector];
     } else {
-      els = ctx.dom.query(selector);
+      els = queryWithDiag(ctx, selector, 'getAttr');
     }
     if (!els.length) return undefined;
 
     const rawValues = els.map(el => el.getAttribute(key)).filter(v => v != null);
-    if (!rawValues.length) return undefined;
+    if (!rawValues.length) {
+      attrMiss('getAttr', selector, key, els.length);
+      return undefined;
+    }
 
-    // 🆕 parseValue
     const values = rawValues.map(parseValue);
     const value = values.length === 1 ? values[0] : values;
 

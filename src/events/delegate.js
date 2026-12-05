@@ -3,6 +3,8 @@ import { createContext } from '../core/context.js';
 import { runEvent } from '../core/interpreter.js';
 import { createError } from '../core/errors.js';
 import { tickStates, getTickValue } from '../commands/tick/timer.js';
+import { logger } from '../core/logger.js';
+
 
 const BUBBLE_EVENTS = [
   'click',
@@ -19,54 +21,35 @@ const CAPTURE_EVENTS = [
   'mouseleave',
 ];
 
-/**
- * Attach global listeners for all event attributes.
- * @param {object} options
- * @param {Registry} options.registry
- * @param {Reporter} options.reporter
- * @param {string}   options.rootSelector  optional; if provided, only listen inside it
- */
 export function attachEvents({ registry, reporter, rootSelector = null }) {
   const root = rootSelector ? document.querySelector(rootSelector) : document;
   if (!root) {
-    console.warn(`[QE] rootSelector "${rootSelector}" not found.`);
+    logger.warn(`[QE] rootSelector "${rootSelector}" not found.`);
     return;
   }
 
-  // Bubble events — listen on root, delegate with closest
   for (const type of BUBBLE_EVENTS) {
     root.addEventListener(type, e => handleEvent(e, type, { registry, reporter }));
   }
 
-  // Non-bubbling events — listen per element, but still delegated via closest
   for (const type of CAPTURE_EVENTS) {
     root.addEventListener(type, e => handleEvent(e, type, { registry, reporter }), true);
   }
 
-  // loadDom — run after DOMContentLoaded
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => runLoadDom({ registry, reporter }));
   } else {
-    // DOM already parsed; run in next tick to allow attributes to be set
     queueMicrotask(() => runLoadDom({ registry, reporter }));
   }
 
-  // tick — runs on custom "tick" events dispatched by timer commands
   document.addEventListener('tick', e => handleEvent(e, 'tick', { registry, reporter }), true);
 }
-
-// ─────────────────────────────────────────────────────────────
-// Handlers
-// ─────────────────────────────────────────────────────────────
 
 function handleEvent(e, type, { registry, reporter }) {
   const el = e.target instanceof Element ? e.target : e.target?.parentElement;
   if (!el) return;
 
-  // mouseenter / mouseleave fire on EVERY element that gains/loses the mouse.
-  // If a child (with no [mouseenter] of its own) gains the mouse, e.target is
-  // the child, not the element with the attribute. We only want to fire when
-  // the mouse actually entered/left the element that carries the attribute.
+  // For mouseenter / mouseleave, only fire if the target itself has the attribute
   if (type === 'mouseenter' || type === 'mouseleave') {
     if (!el.hasAttribute(type)) return;
   }
@@ -74,8 +57,6 @@ function handleEvent(e, type, { registry, reporter }) {
   const target = el.closest(`[${type}]`);
   if (!target) return;
 
-  // Do not preventDefault for focusin/change — we want native behavior
-  // (only click, dblclick, submit should be prevented)
   if (type === 'click' || type === 'dblclick' || type === 'submit') {
     e.preventDefault();
   }
@@ -99,6 +80,9 @@ function handleEvent(e, type, { registry, reporter }) {
     return;
   }
 
+  // Only log once we know this is a real QuickEvent event
+
+
   const ctx = createContext({
     element: target,
     event: e,
@@ -107,7 +91,6 @@ function handleEvent(e, type, { registry, reporter }) {
     reporter,
   });
 
-  // Inject tick values for the "tick" event
   if (type === 'tick') {
     const state = tickStates.get(target);
     if (state) {
@@ -122,6 +105,7 @@ function handleEvent(e, type, { registry, reporter }) {
 
 function runLoadDom({ registry, reporter }) {
   const elements = document.querySelectorAll('[loadDom]');
+
   for (const el of elements) {
     const raw = el.getAttribute('loadDom');
     if (!raw) continue;
@@ -140,6 +124,8 @@ function runLoadDom({ registry, reporter }) {
       );
       continue;
     }
+
+   
 
     const ctx = createContext({
       element: el,

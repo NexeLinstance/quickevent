@@ -1,6 +1,9 @@
 // src/commands/style/addStyle.js
+import { eachWithDiag } from '../../core/diagnose.js';
 
-// Parse "color:red;margin:8px;" into { color: 'red', margin: '8px' }
+// ------------------------
+// parseStyle
+// ------------------------
 function parseStyle(style) {
   const out = {};
   if (typeof style !== 'string') return out;
@@ -14,16 +17,25 @@ function parseStyle(style) {
   return out;
 }
 
+// ------------------------
+// Command
+// ------------------------
 export default {
   name: 'addStyle',
   kind: 'effect',
   blocking: false,
   capabilities: ['dom.write'],
   schema: ['selector', 'string', 'number?'],
+
+  // ------------------------
+  // run
+  // ------------------------
   run(ctx, [selector, style, delay = 0]) {
     const props = parseStyle(style);
-    return ctx.dom.each(
+    return eachWithDiag(
+      ctx,
       selector,
+      'addStyle',
       el => {
         for (const [key, value] of Object.entries(props)) {
           el.style.setProperty(key, value);

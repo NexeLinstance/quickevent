@@ -1,6 +1,10 @@
 // src/commands/flow/if.js
 import { renderTemplate } from '../../expr/template.js';
+import { diag } from '../../core/diagnose.js';
 
+// ------------------------
+// buildCondition
+// ------------------------
 export function buildCondition(conditions, ctx) {
   if (typeof conditions === 'string') {
     return evaluateExpression(conditions, ctx);
@@ -49,6 +53,9 @@ export function buildCondition(conditions, ctx) {
   return Boolean(result);
 }
 
+// ------------------------
+// evaluateExpression
+// ------------------------
 function evaluateExpression(expr, ctx) {
   if (typeof expr !== 'string') return Boolean(expr);
   const clean = expr.replace(/^\{|\}$/g, '').trim();
@@ -57,15 +64,36 @@ function evaluateExpression(expr, ctx) {
   return Boolean(result.value);
 }
 
+// ------------------------
+// Command
+// ------------------------
 export default {
   name: 'if',
   kind: 'flow',
   schema: ['any', 'array'],
+
+  // ------------------------
+  // run
+  // ------------------------
   async run(ctx, [conditions, body], { runBody }) {
     const frame = { ran: false, active: true };
     ctx.ifStack.push(frame);
 
-    const ok = buildCondition(conditions, ctx);
+    let ok;
+    try {
+      ok = buildCondition(conditions, ctx);
+    } catch (err) {
+      diag('error', 'if', `condition failed: ${err.message}`, {
+        conditions,
+      });
+      ctx.ifStack.pop();
+      throw err;
+    }
+
+    diag('debug', 'if', `condition evaluated to ${ok}`, {
+      conditions,
+    });
+
     if (ok) {
       frame.ran = true;
       await runBody(body);

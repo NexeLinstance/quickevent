@@ -1,5 +1,9 @@
 // src/commands/dialog/showDialog.js
+import { diag, formatElement } from '../../core/diagnose.js';
 
+// ------------------------
+// State helpers
+// ------------------------
 function setDialogState(dialog, state) {
   dialog.dataset.dialogState = state;
 }
@@ -8,6 +12,9 @@ function getDialogState(dialog) {
   return dialog.dataset.dialogState || 'idle';
 }
 
+// ------------------------
+// Reset styles
+// ------------------------
 function resetDialogStyles(dialog) {
   dialog.animate([{}, {
     backgroundColor: 'transparent',
@@ -16,7 +23,7 @@ function resetDialogStyles(dialog) {
     padding: '0px',
     outline: 'none',
     boxShadow: 'none',
-    position: 'fixed',    
+    position: 'fixed',
     zIndex: '999999',
     left: '0px',
     top: '0px',
@@ -28,6 +35,9 @@ function resetDialogStyles(dialog) {
   }], { duration: 0, fill: 'forwards' });
 }
 
+// ------------------------
+// Anchor rect
+// ------------------------
 function getAnchorRect(anchor) {
   if (anchor === 'viewport') {
     return { top: 0, left: 0, width: window.innerWidth, height: window.innerHeight };
@@ -45,6 +55,9 @@ function getAnchorRect(anchor) {
   return { top: 0, left: 0, width: 0, height: 0 };
 }
 
+// ------------------------
+// Position dialog
+// ------------------------
 function positionDialog(dialog, dialogConfig, anchorConfig) {
   const [, posStr, offsetX, offsetY] = dialogConfig;
   const [anchorSelector, anchorPosStr] = anchorConfig;
@@ -65,6 +78,9 @@ function positionDialog(dialog, dialogConfig, anchorConfig) {
   dialog.style.transform = `translate(calc(${x + offX}px), calc(${y + offY}px))`;
 }
 
+// ------------------------
+// Fade animation
+// ------------------------
 function runFadeAnimation(dialog, targetOpacity, duration, delay, onEnd) {
   const currentOpacity = parseFloat(window.getComputedStyle(dialog).opacity) || 0;
 
@@ -91,9 +107,10 @@ function runFadeAnimation(dialog, targetOpacity, duration, delay, onEnd) {
   };
 }
 
+// ------------------------
+// Fade in / out
+// ------------------------
 function fadeIn(dialog, dialogConfig, anchorConfig, duration, delay) {
-  // 🔑 انتقال حذف شد. دیالوگ در جای اصلی خودش (داخل اسکوپ) می‌مونه.
-  
   resetDialogStyles(dialog);
   
   if (!dialog.open) {
@@ -119,6 +136,9 @@ function fadeOut(dialog, duration, onFinish) {
   });
 }
 
+// ------------------------
+// Auto-hide
+// ------------------------
 function isClickOutside(dialog, event) {
   if (dialog.contains(event.target)) return false;
   if (dialog.__anchorElement && dialog.__anchorElement.contains(event.target)) return false;
@@ -151,6 +171,9 @@ function unbindAutoHide(dialog) {
   }
 }
 
+// ------------------------
+// Chain helpers
+// ------------------------
 function closeChainedDialogs(dialog, duration) {
   const chainValue = dialog.getAttribute('chain');
   if (!chainValue) return;
@@ -163,6 +186,9 @@ function closeChainedDialogs(dialog, duration) {
   });
 }
 
+// ------------------------
+// showDialog (internal)
+// ------------------------
 function showDialog(dialog, dialogConfig, anchorConfig, autoHide, duration, fade, delay) {
   const currentState = getDialogState(dialog);
   if (currentState === 'showing' || (dialog.open && currentState === 'idle')) return;
@@ -190,20 +216,53 @@ function showDialog(dialog, dialogConfig, anchorConfig, autoHide, duration, fade
     if (dialogConfig && anchorConfig) {
       positionDialog(dialog, dialogConfig, anchorConfig);
     }
+
+    dialog.style.opacity = '0';
+    dialog.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 0, delay: delay, fill: 'forwards' });
   }
 
   if (autoHide) bindAutoHide(dialog, duration);
 }
 
+// ------------------------
+// Command
+// ------------------------
 export default {
   name: 'showDialog',
   kind: 'effect',
   capabilities: ['dom.dialog'],
   schema: ['array', 'array', 'number', 'number'],
+
+  // ------------------------
+  // run
+  // ------------------------
   run(ctx, [dialogConfig, anchorConfig, _delay = 0, duration]) {
     const dialog = ctx.dom.query(dialogConfig[0])[0];
-    if (!dialog) return;
-    
+
+    // ------------------------
+    // Guard: no element
+    // ------------------------
+    if (!dialog) {
+      diag('error', 'showDialog', `no element matched "${dialogConfig[0]}"`);
+      return;
+    }
+
+    // ------------------------
+    // Guard: not a <dialog>
+    // ------------------------
+    if (!(dialog instanceof HTMLDialogElement)) {
+      diag('warn', 'showDialog', `"${dialogConfig[0]}" is not a <dialog> element`, {
+        element: formatElement(dialog),
+      });
+      return;
+    }
+
+    const currentState = getDialogState(dialog);
+    diag('debug', 'showDialog', `${formatElement(dialog)} state=${currentState}`, {
+      position: dialogConfig[1],
+      autoHide: dialogConfig[4],
+    });
+
     const autoHide = dialogConfig[4];
 
     if (dialog.open) {
@@ -213,5 +272,5 @@ export default {
     } else {
       showDialog(dialog, dialogConfig, anchorConfig, autoHide, duration, true, _delay);
     }
-  }
+  },
 };

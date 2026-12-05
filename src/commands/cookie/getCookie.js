@@ -1,6 +1,10 @@
 // src/commands/cookie/getCookie.js
 import { renderTemplate } from '../../expr/template.js';
+import { diag } from '../../core/diagnose.js';
 
+// ------------------------
+// getCookieValue
+// ------------------------
 function getCookieValue(key) {
   const encodedKey = encodeURIComponent(key);
   const cookies = document.cookie.split(';');
@@ -15,10 +19,17 @@ function getCookieValue(key) {
   return null;
 }
 
+// ------------------------
+// Command
+// ------------------------
 export default {
   name: 'getCookie',
   kind: 'source',
   capabilities: ['browser.cookie'],
+
+  // ------------------------
+  // resolve
+  // ------------------------
   async resolve(ctx, args) {
     let key, alias, expr;
 
@@ -32,9 +43,15 @@ export default {
       expr = args[2] || null;
     }
 
-    if (!key) return undefined;
+    if (!key) {
+      diag('error', 'getCookie', 'missing cookie key');
+      return undefined;
+    }
 
     const raw = getCookieValue(key);
+    if (raw === null) {
+      diag('warn', 'getCookie', `cookie "${key}" not found`);
+    }
     const value = raw != null ? decodeURIComponent(raw) : '';
 
     if (alias) ctx.vars[alias] = value;

@@ -1,5 +1,9 @@
 // src/commands/style/setStyle.js
+import { eachWithDiag } from '../../core/diagnose.js';
 
+// ------------------------
+// parseStyle
+// ------------------------
 function parseStyle(style) {
   const out = {};
   if (typeof style !== 'string') return out;
@@ -13,16 +17,25 @@ function parseStyle(style) {
   return out;
 }
 
+// ------------------------
+// Command
+// ------------------------
 export default {
   name: 'setStyle',
   kind: 'effect',
   blocking: false,
   capabilities: ['dom.write'],
   schema: ['selector', 'string', 'number?'],
+
+  // ------------------------
+  // run
+  // ------------------------
   run(ctx, [selector, style, delay = 0]) {
     const props = parseStyle(style);
-    return ctx.dom.each(
+    return eachWithDiag(
+      ctx,
       selector,
+      'setStyle',
       el => {
         el.style.cssText = '';
         for (const [key, value] of Object.entries(props)) {

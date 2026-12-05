@@ -1,4 +1,5 @@
 // src/commands/storage/getLocalStorage.js
+import { warnMissing } from '../../core/diagnose.js';
 
 export default {
   name: 'getLocalStorage',
@@ -9,6 +10,9 @@ export default {
     const raw = localStorage.getItem(key);
     
     if (raw === null) {
+      warnMissing('getLocalStorage', `key "${key}"`, {
+        hint: 'localStorage key does not exist or was cleared',
+      });
       if (alias) ctx.vars[alias] = undefined;
       return undefined;
     }

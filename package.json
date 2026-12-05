@@ -1,6 +1,6 @@
 {
   "name": "quickevent",
-  "version": "1.4.15",
+  "version": "1.4.21",
   "description": "Attribute-driven command framework for the DOM.",
   "type": "module",
   "main": "src/quickevent.js",
@@ -29,5 +29,5 @@
   "devDependencies": {
     "esbuild": "^0.24.0",
     "terser": "^5.36.0"
-  } 
+  }
 }

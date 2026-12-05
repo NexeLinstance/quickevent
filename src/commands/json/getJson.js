@@ -1,4 +1,5 @@
 // src/commands/json/getJson.js
+import { warnMissing } from '../../core/diagnose.js';
 
 export default {
   name: 'getJson',
@@ -9,10 +10,19 @@ export default {
     const key = `data-json-${name}`;
     const el = ctx.dom.query(selector)[0];
     
-    if (!el) return undefined;
+    if (!el) {
+      warnMissing('getJson', `selector "${selector}"`, { matched: 0 });
+      return undefined;
+    }
 
     const jsonString = el.getAttribute(key);
-    if (!jsonString) return undefined;
+    if (!jsonString) {
+      warnMissing('getJson', `attribute "${key}"`, {
+        selector,
+        hint: 'No JSON data stored. Did you call setJson first?',
+      });
+      return undefined;
+    }
 
     let parsedData;
     try {

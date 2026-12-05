@@ -1,4 +1,5 @@
 // src/commands/ajax/ajax.js
+import { diag, truncateValue } from '../../core/diagnose.js';
 
 function flattenParams(obj, prefix = '') {
   return Object.entries(obj).reduce((acc, [key, val]) => {
@@ -11,7 +12,6 @@ function flattenParams(obj, prefix = '') {
     return acc;
   }, {});
 }
-
 
 function injectHeadLinks(htmlString) {
   if (typeof htmlString !== 'string' || !htmlString.trim()) return;
@@ -44,16 +44,13 @@ function injectHeadLinks(htmlString) {
       const name = meta.getAttribute('name') || meta.getAttribute('property') || meta.getAttribute('http-equiv');
       const content = meta.getAttribute('content');
       if (!name || !content) return;
-
       const key = `${name}=${content}`;
       if (existingMetas.has(key)) return;
-
       const newMeta = document.createElement('meta');
       if (meta.hasAttribute('name')) newMeta.setAttribute('name', name);
       if (meta.hasAttribute('property')) newMeta.setAttribute('property', name);
       if (meta.hasAttribute('http-equiv')) newMeta.setAttribute('http-equiv', name);
       newMeta.setAttribute('content', content);
-      
       document.head.appendChild(newMeta);
       existingMetas.add(key);
     });
@@ -62,10 +59,8 @@ function injectHeadLinks(htmlString) {
     doc.querySelectorAll('link[href]').forEach(link => {
       const href = link.getAttribute('href');
       if (!href || existingUrls.has(href) || !isSafe(href)) return;
-
       const rel = (link.getAttribute('rel') || 'stylesheet').toLowerCase();
       if (!ALLOWED_REL.has(rel)) return;
-
       const newLink = document.createElement('link');
       newLink.rel = rel;
       newLink.href = href;
@@ -76,7 +71,6 @@ function injectHeadLinks(htmlString) {
     doc.querySelectorAll('script[src]').forEach(script => {
       const src = script.getAttribute('src');
       if (!src || existingUrls.has(src) || !isSafe(src)) return;
-
       const newScript = document.createElement('script');
       newScript.src = src;
       if (script.hasAttribute('type')) newScript.type = script.getAttribute('type');
@@ -87,18 +81,8 @@ function injectHeadLinks(htmlString) {
     });
 
   } catch (err) {
-    console.error('[QE] Failed to inject head links:', err);
+    diag('error', 'ajax', 'failed to inject head links', { error: err.message });
   }
-}
-
-function sanitizeHeaders(h) {
-  const out = {};
-  for (const [k, v] of Object.entries(h)) {
-    const kl = String(k).toLowerCase();
-    if (kl === 'cookie' || kl === 'authorization' || kl === 'host') continue;
-    out[k] = String(v);
-  }
-  return out;
 }
 
 export default {
@@ -142,16 +126,20 @@ export default {
       }
     }
 
-    // Create the promise and store it so ajaxSuccess/ajaxError can await it.
+    diag('debug', 'ajax', `${upperMethod} ${finalUrl}`, {
+      body: truncateValue(fetchBody),
+      headers,
+    });
+
     const promise = (async () => {
       try {
-      const res = await fetch(finalUrl, {
-        method: upperMethod === 'JSON' ? 'POST' : upperMethod,
-        headers: sanitizeHeaders(headers),
-        body: fetchBody,
-        credentials: 'same-origin', 
-        mode: 'cors',
-      });
+        const res = await fetch(finalUrl, {
+          method: upperMethod === 'JSON' ? 'POST' : upperMethod,
+          headers,
+          body: fetchBody,
+          credentials: 'same-origin',
+          mode: 'cors',
+        });
 
         const contentType = res.headers.get('content-type') || '';
         let responseData = null;
@@ -168,6 +156,13 @@ export default {
         else {
           responseData = await res.blob();
         }
+
+        diag(res.ok ? 'info' : 'warn', 'ajax', 
+          `${res.status} ${res.statusText} (${contentType || 'no content-type'})`, {
+            url: finalUrl,
+            ok: res.ok,
+            responsePreview: truncateValue(responseData),
+          });
 
         ctx.ok = res.ok;
         ctx.response = responseData;
@@ -186,6 +181,11 @@ export default {
 
         return responseData;
       } catch (err) {
+        diag('error', 'ajax', `request failed: ${err.message}`, {
+          url: finalUrl,
+          method: upperMethod,
+        });
+
         ctx.ok = false;
         ctx.response = null;
         ctx.statusCode = 0;

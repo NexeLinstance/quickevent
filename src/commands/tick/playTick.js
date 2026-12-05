@@ -1,16 +1,33 @@
 // src/commands/tick/playTick.js
 import { tickStates, parseTime } from './timer.js';
+import { diag } from '../../core/diagnose.js';
 
+// ------------------------
+// Command
+// ------------------------
 export default {
   name: 'playTick',
   kind: 'effect',
   schema: ['selector', 'any?', 'string?'],
+
+  // ------------------------
+  // run
+  // ------------------------
   run(ctx, [selector, time, mode = '++']) {
-    ctx.dom.query(selector).forEach(el => {
+    const els = ctx.dom.query(selector);
+    if (!els.length) {
+      diag('warn', 'playTick', `no element matched "${selector}"`);
+      return;
+    }
+
+    els.forEach(el => {
       let state = tickStates.get(el);
 
       if (time !== undefined) {
-        if (mode !== '++' && mode !== '--') throw new Error(`playTick: mode must be "++" or "--"`);
+        if (mode !== '++' && mode !== '--') {
+          diag('error', 'playTick', `mode must be "++" or "--", got "${mode}"`);
+          throw new Error(`playTick: mode must be "++" or "--"`);
+        }
         const totalMs = typeof time === 'number' ? time * 1000 : parseTime(time);
         
         if (state && state.interval) clearInterval(state.interval);
@@ -23,7 +40,10 @@ export default {
         tickStates.set(el, state);
       }
 
-      if (!state) throw new Error(`playTick: no timer set on "${selector}"`);
+      if (!state) {
+        diag('error', 'playTick', `no timer set on "${selector}"`);
+        throw new Error(`playTick: no timer set on "${selector}"`);
+      }
       if (!state.paused) return;
 
       state.paused = false;
@@ -50,5 +70,7 @@ export default {
       tick();
       state.interval = setInterval(tick, 1000);
     });
+
+    diag('debug', 'playTick', `playing on ${els.length} element(s)`);
   },
 };

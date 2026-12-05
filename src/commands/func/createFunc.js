@@ -1,15 +1,29 @@
 // src/commands/func/createFunc.js
+import { diag } from '../../core/diagnose.js';
 
+// ------------------------
+// Constants
+// ------------------------
 const FORBIDDEN_NAMES = new Set(['__proto__', 'constructor', 'prototype']);
 const VALID_NAME = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 
+// ------------------------
+// Command
+// ------------------------
 export default {
   name: 'createFunc',
   kind: 'flow',
   schema: ['array', 'array'],
+
+  // ------------------------
+  // run
+  // ------------------------
   async run(ctx, [argSpec, body]) {
     const funcName = ctx.attribute;
-    if (!funcName) throw new Error('createFunc must be used as an attribute name');
+    if (!funcName) {
+      diag('error', 'createFunc', 'must be used as an attribute name');
+      throw new Error('createFunc must be used as an attribute name');
+    }
 
     const args = [];
     if (Array.isArray(argSpec)) {
@@ -24,9 +38,12 @@ export default {
       }
     }
 
-    // Validate arg names for security
+    // ------------------------
+    // Validate arg names
+    // ------------------------
     for (const arg of args) {
       if (!VALID_NAME.test(arg.name) || FORBIDDEN_NAMES.has(arg.name)) {
+        diag('error', 'createFunc', `invalid argument name "${arg.name}"`);
         throw new Error(`createFunc: invalid argument name "${arg.name}"`);
       }
     }
@@ -36,5 +53,10 @@ export default {
       args,
       body
     };
+
+    diag('debug', 'createFunc', `defined "${funcName}"`, {
+      argCount: args.length,
+      bodyLength: Array.isArray(body) ? body.length : 0,
+    });
   },
 };

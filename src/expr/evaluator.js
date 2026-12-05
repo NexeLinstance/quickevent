@@ -33,7 +33,12 @@ function evalNode(node, vars, ctx) {
         }
         return { value: val, store: null };
       }
-      throw new Error(`Unknown identifier: "${node.name}"`);
+
+      const available = Object.keys(vars).filter(k => !k.startsWith('_'));
+      const msg = available.length
+        ? `Unknown identifier: "${node.name}". Available: [${available.join(', ')}]`
+        : `Unknown identifier: "${node.name}" (no variables defined)`;
+      throw new Error(msg);
     }
 
     case 'Array': {
@@ -75,7 +80,8 @@ function evalNode(node, vars, ctx) {
       }
       
       if (!Object.prototype.hasOwnProperty.call(BUILTINS, callee.name)) {
-        throw new Error(`Unknown function: "${callee.name}"`);
+        const available = Object.keys(BUILTINS).join(', ');
+        throw new Error(`Unknown function: "${callee.name}". Available: [${available}]`);
       }
       
       const fn = BUILTINS[callee.name];
@@ -95,9 +101,7 @@ function evalNode(node, vars, ctx) {
 function evalBinary(node, vars, ctx) {
   const op = node.op;
 
-  // ── Assignment Operators ──
   if (op === '=' || op === '+=' || op === '-=' || op === '*=' || op === '/=' || op === '%=') {
-    // 1. Identify the target (Identifier or Member)
     let target;
     let key;
     let isMember = false;
@@ -106,7 +110,6 @@ function evalBinary(node, vars, ctx) {
       target = vars;
       key = node.left.name;
     } else if (node.left.type === 'Member') {
-      // Evaluate the object and the property of the Member
       const obj = evalNode(node.left.object, vars, ctx).value;
       const propKey = typeof node.left.property === 'string' 
         ? node.left.property 
@@ -121,7 +124,6 @@ function evalBinary(node, vars, ctx) {
       throw new Error('Assignment target must be an identifier or a member.');
     }
 
-    // 2. Get current value
     const current = target[key];
     const rhs = evalNode(node.right, vars, ctx).value;
     let next;
@@ -139,14 +141,10 @@ function evalBinary(node, vars, ctx) {
       else if (op === '%=') next = a % b;
     }
 
-    // 3. Perform the assignment
     target[key] = next;
-
-    // 4. Return the store
     return { value: next, store: { key, value: next, target: isMember ? target : null } };
   }
 
-  // ── Logical Operators ──
   if (op === '&&') {
     const l = evalNode(node.left, vars, ctx).value;
     if (!l) return { value: l, store: null };
@@ -158,7 +156,6 @@ function evalBinary(node, vars, ctx) {
     return { value: evalNode(node.right, vars, ctx).value, store: null };
   }
 
-  // ── Arithmetic / Comparison ──
   const l = evalNode(node.left, vars, ctx).value;
   const r = evalNode(node.right, vars, ctx).value;
 

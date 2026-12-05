@@ -1,5 +1,6 @@
 // src/commands/html/getHtml.js
 import { renderTemplate } from '../../expr/template.js';
+import { queryWithDiag, warnMissing } from '../../core/diagnose.js';
 
 export default {
   name: 'getHtml',
@@ -7,11 +8,14 @@ export default {
   capabilities: ['dom.read'],
   schema: ['selector', 'string?', 'string?'],
   resolve(ctx, [selector, alias, expr]) {
-    const els = ctx.dom.query(selector);
+    const els = queryWithDiag(ctx, selector, 'getHtml');
     if (!els.length) return undefined;
 
     const values = els.map(el => el.innerHTML).filter(v => v != null);
-    if (!values.length) return undefined;
+    if (!values.length) {
+      warnMissing('getHtml', `innerHTML on "${selector}"`, { matched: els.length });
+      return undefined;
+    }
 
     const value = values.length === 1 ? values[0] : values;
 

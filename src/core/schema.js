@@ -1,12 +1,6 @@
 // src/core/schema.js
 import { createError } from './errors.js';
 
-// ─────────────────────────────────────────────────────────────
-// Validators
-// Each validator returns true or false.
-// A type may be followed by "?" to mark it optional.
-// ─────────────────────────────────────────────────────────────
-
 const VALIDATORS = {
   any: () => true,
   string: v => typeof v === 'string',
@@ -20,10 +14,6 @@ const VALIDATORS = {
   function: v => typeof v === 'function',
 };
 
-// ─────────────────────────────────────────────────────────────
-// Helpers
-// ─────────────────────────────────────────────────────────────
-
 function parseType(raw) {
   if (typeof raw !== 'string' || !raw) {
     throw new Error('schema: each entry must be a non-empty string');
@@ -36,14 +26,28 @@ function parseType(raw) {
 function describe(value) {
   if (value === null) return 'null';
   if (value === undefined) return 'undefined';
-  if (Array.isArray(value)) return 'array';
+  if (Array.isArray(value)) return `array(${value.length})`;
+  if (typeof value === 'string') {
+    const s = value.length > 30 ? value.slice(0, 30) + '…' : value;
+    return `string("${s}")`;
+  }
+  if (typeof value === 'number') {
+    return `number(${value})`;
+  }
+  if (typeof value === 'boolean') {
+    return `boolean(${value})`;
+  }
+  if (typeof value === 'object') {
+    const keys = Object.keys(value);
+    const preview = keys.slice(0, 3).join(',');
+    return `object(${preview}${keys.length > 3 ? ',…' : ''})`;
+  }
   return typeof value;
 }
 
 function check(name, schema, args) {
   if (!Array.isArray(schema)) return null;
 
-  // Too many args
   if (args.length > schema.length) {
     return createError('E010', {
       name,
@@ -85,23 +89,16 @@ function check(name, schema, args) {
   return null;
 }
 
-// ─────────────────────────────────────────────────────────────
-// Public API
-// ─────────────────────────────────────────────────────────────
-
 export function validate(name, schema, args) {
   const err = check(name, schema, args);
   if (err) throw err;
   return true;
 }
 
-// For interpreter use: returns an error object or null (never throws
-// for schema mismatch; it throws only for programming errors in schema).
 export function validateSafe(name, schema, args) {
   return check(name, schema, args);
 }
 
-// Extend allowed types at runtime (commands may add their own).
 export function registerValidator(name, fn) {
   if (typeof name !== 'string' || typeof fn !== 'function') {
     throw new Error('registerValidator: invalid arguments');

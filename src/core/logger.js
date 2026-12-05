@@ -48,25 +48,28 @@ export const logger = {
   setLevel(l) { if (LEVELS[l] != null) state.level = l; },
   getLevel() { return state.level; },
 
+  // Internal gate: should this level be logged?
+  _shouldLog(level) {
+    if (state.loading) return false;
+    if (!state.devMode) return false;
+    if (level < LEVELS[state.level]) return false;
+    return true;
+  },
+
   debug(...args) {
-    if (state.loading) return;
-    if (state.devMode && LEVELS.debug >= LEVELS[state.level]) {
-      console.debug('%c[QE:debug]', 'color:#888', ...args);
-    }
+    if (!this._shouldLog(LEVELS.debug)) return;
+    console.debug('%c[QE:debug]', 'color:#888', ...args);
   },
   info(...args) {
-    if (state.loading) return;
-    if (LEVELS.info >= LEVELS[state.level]) {
-      console.info('%c[QE:info]', 'color:#0ea5e9', ...args);
-    }
+    if (!this._shouldLog(LEVELS.info)) return;
+    console.info('%c[QE:info]', 'color:#0ea5e9', ...args);
   },
   warn(...args) {
-    if (state.loading) return;
-    if (LEVELS.warn >= LEVELS[state.level]) {
-      console.warn('%c[QE:warn]', 'color:#f59e0b', ...args);
-    }
+    if (!this._shouldLog(LEVELS.warn)) return;
+    console.warn('%c[QE:warn]', 'color:#f59e0b', ...args);
   },
   error(...args) {
+    if (!this._shouldLog(LEVELS.error)) return;
     console.error('%c[QE:error]', 'color:#ef4444;font-weight:bold', ...args);
   },
 };

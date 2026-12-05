@@ -3,6 +3,7 @@ import { Registry } from './core/registry.js';
 import { Reporter, consoleSink } from './core/reporter.js';
 import { attachEvents } from './events/delegate.js';
 import manifest from './commands/manifest.js';
+import { logger } from './core/logger.js';
 
 export function init(options = {}) {
   const registry = new Registry(manifest);
@@ -13,10 +14,22 @@ export function init(options = {}) {
 
   attachEvents({ registry, reporter });
 
-  return { registry, reporter };
+  const instance = {
+    registry,
+    reporter,
+    logger,
+    version: options.version ?? null,
+  };
+
+  return instance;
 }
 
-// Auto-init if used via <script> directly. Skip if already initialized.
 if (typeof window !== 'undefined' && !window.QE) {
   window.QE = init();
+  logger.ready().then(() => {
+    logger.debug('[setup] QuickEvent initialized', {
+      devMode: logger.isDevMode(),
+      logLevel: logger.getLevel(),
+    });
+  });
 }

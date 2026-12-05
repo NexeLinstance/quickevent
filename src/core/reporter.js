@@ -1,35 +1,32 @@
 // src/core/reporter.js
 import { normalizeError } from './errors.js';
 import { logger } from './logger.js';
+import { formatElement, truncateValue } from './diagnose.js';
 
+// ------------------------
+// consoleSink
+// ------------------------
 export function consoleSink(error) {
-  const isDev = logger.isDevMode();
+  // In production: no logs at all
+  if (!logger.isDevMode()) return;
 
-  if (isDev) {
+  const label = `[QE ${error.code}] ${error.phase}`;
+  logger.error(`${label} — ${error.message}`);
 
-    const label = `[QE ${error.code}] ${error.phase}`;
-    logger.error(`${label} — ${error.message}`);
-
-    if (error.hint) logger.info(`  hint: ${error.hint}`);
-    if (error.command) logger.info(`  command: "${error.command.name}" (index ${error.command.index})`);
-    if (error.element) {
-      const el = error.element;
-      logger.info(`  element: <${el.tagName?.toLowerCase()}>${el.id ? `#${el.id}` : ''}${el.className ? `.${el.className}` : ''}`);
-    }
-    if (error.attribute) logger.info(`  attribute: ${error.attribute}`);
-
-    if (error.cause) {
-      logger.debug('  cause:', error.cause);
-    }
-  } else {
-
-    console.error(
-      `%c[QE] Command failed: ${error.command?.name ?? 'unknown'}`,
-      'color:#ef4444;font-weight:bold'
-    );
+  if (error.hint) logger.info(`  hint: ${error.hint}`);
+  if (error.command) logger.info(`  command: "${error.command.name}" (index ${error.command.index})`);
+  if (error.element) {
+    logger.info(`  element: ${formatElement(error.element)}`);
+  }
+  if (error.attribute) logger.info(`  attribute: ${error.attribute}`);
+  if (error.cause) {
+    logger.debug('  cause:', truncateValue(error.cause?.message ?? error.cause));
   }
 }
 
+// ------------------------
+// memorySink
+// ------------------------
 export function memorySink(error) {
   if (typeof window !== 'undefined') {
     window.__QE_ERRORS__ = window.__QE_ERRORS__ || [];
@@ -37,17 +34,15 @@ export function memorySink(error) {
   }
 }
 
-
-// ─────────────────────────────────────────────────────────────
+// ------------------------
 // Reporter
-// ─────────────────────────────────────────────────────────────
-
+// ------------------------
 export class Reporter {
   constructor({ sinks = [consoleSink], dedupWindow = 3000, maxSeen = 1000 } = {}) {
     this.sinks = sinks;
     this.dedupWindow = dedupWindow;
     this.maxSeen = maxSeen;
-    this._seen = new Map(); // key → lastTimestamp
+    this._seen = new Map();
     this._reportCount = 0;
   }
 
@@ -60,12 +55,14 @@ export class Reporter {
       try {
         sink(qeError);
       } catch (sinkErr) {
-        console.warn('[QE] Sink failed:', sinkErr);
+        // Sink failures are silent in production
+        if (logger.isDevMode()) {
+          logger.warn('[QE] Sink failed:', sinkErr);
+        }
       }
     }
 
     this._reportCount++;
-    // Clean up expired entries periodically, or when the map grows too large.
     if (this._reportCount % 100 === 0 || this._seen.size > this.maxSeen) {
       this._cleanup();
     }

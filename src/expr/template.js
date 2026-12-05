@@ -2,7 +2,6 @@
 import { parse } from './parser.js';
 import { evaluate } from './evaluator.js';
 
-// Splits "hello {name}" into [{type:'text',value:'hello '},{type:'expr',value:'name'}].
 export function parseTemplate(str) {
   if (typeof str !== 'string') return [{ type: 'text', value: str }];
   if (!str.includes('{')) return [{ type: 'text', value: str }];
@@ -15,7 +14,6 @@ export function parseTemplate(str) {
     if (str[i] === '{') {
       if (current) { parts.push({ type: 'text', value: current }); current = ''; }
       
-      // Find the matching closing brace, respecting nested braces
       let depth = 1;
       let j = i + 1;
       while (j < str.length && depth > 0) {
@@ -24,13 +22,11 @@ export function parseTemplate(str) {
         j++;
       }
 
-      // If no matching brace found, treat the rest as text
       if (depth > 0) {
         current += str.slice(i);
         break;
       }
 
-      // Extract the content inside the outermost braces
       const expr = str.slice(i + 1, j - 1).trim();
       parts.push({ type: 'expr', value: expr });
       i = j;
@@ -44,7 +40,6 @@ export function parseTemplate(str) {
   return parts;
 }
 
-// Evaluate a template against vars. Single-expr → raw value; mixed → string.
 export function renderTemplate(template, vars, ctx = {}) {
   const parts = parseTemplate(template);
 
@@ -53,18 +48,28 @@ export function renderTemplate(template, vars, ctx = {}) {
   }
 
   if (parts.length === 1 && parts[0].type === 'expr') {
-    const ast = parse(parts[0].value);
-    return evaluate(ast, vars, ctx);
+    try {
+      const ast = parse(parts[0].value);
+      return evaluate(ast, vars, ctx);
+    } catch (err) {
+      // Only prepend context, do not duplicate "Available"
+      throw new Error(`Template parse failed on "{${parts[0].value}}": ${err.message}`);
+    }
   }
 
   let out = '';
   let lastStore = null;
   for (const p of parts) {
     if (p.type === 'text') { out += p.value; continue; }
-    const ast = parse(p.value);
-    const r = evaluate(ast, vars, ctx);
-    if (r.store) { vars[r.store.key] = r.store.value; lastStore = r.store; }
-    out += r.value == null ? '' : String(r.value);
+    try {
+      const ast = parse(p.value);
+      const r = evaluate(ast, vars, ctx);
+      if (r.store) { vars[r.store.key] = r.store.value; lastStore = r.store; }
+      out += r.value == null ? '' : String(r.value);
+    } catch (err) {
+      // Only prepend context, do not duplicate "Available"
+      throw new Error(`Template parse failed on "{${p.value}}": ${err.message}`);
+    }
   }
   return { value: out, store: lastStore };
 }
