@@ -1,28 +1,38 @@
 // src/core/reporter.js
 import { normalizeError } from './errors.js';
 import { logger } from './logger.js';
-import { formatElement, truncateValue } from './diagnose.js';
+import { formatElement, truncateValue, captureDiag } from './diagnose.js';
 
 // ------------------------
 // consoleSink
 // ------------------------
+
 export function consoleSink(error) {
-  // In production: no logs at all
   if (!logger.isDevMode()) return;
 
   const label = `[QE ${error.code}] ${error.phase}`;
-  logger.error(`${label} — ${error.message}`);
 
+  const details = {
+    hint: error.hint ?? undefined,
+    command: error.command
+      ? `${error.command.name} (index ${error.command.index})`
+      : undefined,
+    element: error.element ? formatElement(error.element) : undefined,
+    attribute: error.attribute ?? undefined,
+    cause: error.cause ? truncateValue(error.cause?.message ?? error.cause) : undefined,
+  };
+
+  // Inside an event run → goes into the event's group
+  if (captureDiag('error', label, error.message, details)) return;
+
+  logger.error(`${label} — ${error.message}`);
   if (error.hint) logger.info(`  hint: ${error.hint}`);
   if (error.command) logger.info(`  command: "${error.command.name}" (index ${error.command.index})`);
-  if (error.element) {
-    logger.info(`  element: ${formatElement(error.element)}`);
-  }
+  if (error.element) logger.info(`  element: ${formatElement(error.element)}`);
   if (error.attribute) logger.info(`  attribute: ${error.attribute}`);
-  if (error.cause) {
-    logger.debug('  cause:', truncateValue(error.cause?.message ?? error.cause));
-  }
+  if (error.cause) logger.debug('  cause:', truncateValue(error.cause?.message ?? error.cause));
 }
+
 
 // ------------------------
 // memorySink

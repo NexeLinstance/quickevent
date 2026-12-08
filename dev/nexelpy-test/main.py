@@ -22,7 +22,7 @@ async def index():
         "{D['data-my-number'] +=1}",
         "{D.disabled=True}",
     #    ["log", "{D['data-my-number']}"], 
-    # ["setText",123,"123"]
+    ["setText",123,"123"]
     ])
 
     return x.RESPONSE()

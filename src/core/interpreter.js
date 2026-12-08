@@ -4,15 +4,30 @@ import { validateSafe } from './schema.js';
 import { normalizeError } from './errors.js';
 import { renderTemplate } from '../expr/template.js';
 import { logger } from './logger.js';
+import { beginCapture, endCapture, isCapturing, truncateValue } from './diagnose.js';
 
 export async function runEffects(effects, ctx) {
+  const isDev = logger.isDevMode();
+
+  // Only the outermost runEffects owns the capture and the console group.
+  // Nested bodies (if / for / callFunc) reuse the same collector.
+  const ownsCapture = isDev && !isCapturing();
+  const captured = ownsCapture ? beginCapture() : null;
+
+  try {
+    await runEffectsInner(effects, ctx, { isDev, captured });
+  } finally {
+    if (ownsCapture) endCapture();
+  }
+}
+
+async function runEffectsInner(effects, ctx, { isDev, captured }) {
   const list = Array.isArray(effects[0]) ? effects : [effects];
 
   let pending = [];
   let needAwaitPrev = false;
   let prevPromise = null;
 
-  const isDev = logger.isDevMode();
   const startTime = isDev ? performance.now() : 0;
   const report = isDev ? [] : null;
 
@@ -76,12 +91,14 @@ export async function runEffects(effects, ctx) {
 
     // ── wait: special case ─────────────────────────────────
     if (name === 'wait') {
+      // 1) flush pending effects
       if (pending.length) {
         await Promise.all(pending);
         pending = [];
       }
       needAwaitPrev = false;
 
+      // 2) resolve args
       let resolvedArgs;
       try {
         resolvedArgs = await resolveAll(rawArgs, ctx);
@@ -90,6 +107,8 @@ export async function runEffects(effects, ctx) {
         else ctx.report(err, { command: commandInfo });
         continue;
       }
+
+      // 3) schema validation
       if (desc.schema) {
         const schemaErr = validateSafe(name, desc.schema, resolvedArgs);
         if (schemaErr) {
@@ -98,6 +117,8 @@ export async function runEffects(effects, ctx) {
           continue;
         }
       }
+
+      // 4) run + measure + capture error
       const cmdStart = isDev ? performance.now() : 0;
       try {
         await desc.run(ctx, resolvedArgs);
@@ -108,9 +129,11 @@ export async function runEffects(effects, ctx) {
       if (isDev && report.length) {
         report[report.length - 1].duration = performance.now() - cmdStart;
       }
+
       prevPromise = Promise.resolve();
       continue;
     }
+
 
     // ── flow ───────────────────────────────────────────────
     if (desc.kind === 'flow') {

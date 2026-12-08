@@ -65,4 +65,4 @@ const allCommands = [
 
 // console.log(`✅ Loaded ${commands.length} valid commands out of ${allCommands.length}`);
 
-export default commands;
+export default allCommands;

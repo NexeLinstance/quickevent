@@ -1,13 +1,41 @@
 // src/core/diagnose.js
 import { logger } from './logger.js';
 
-/**
- * Report a diagnostic event (only in dev mode).
- * In production, all calls are no-ops.
- */
+// ─────────────────────────────────────────────────────────────
+// Diagnostic capture
+// ─────────────────────────────────────────────────────────────
+const captureStack = [];
+
+export function beginCapture() {
+  const collector = [];
+  captureStack.push(collector);
+  return collector;
+}
+
+export function endCapture() {
+  return captureStack.pop() ?? [];
+}
+
+export function isCapturing() {
+  return captureStack.length > 0;
+}
+// ─────────────────────────────────────────────────────────────
+// 
+// ─────────────────────────────────────────────────────────────
+export function captureDiag(level, source, message, data = null) {
+  const collector = captureStack[captureStack.length - 1];
+  if (!collector) return false;
+  collector.push({ level, source, message, data: data ?? '' });
+  return true;
+}
+
+
 export function diag(level, source, message, data = null) {
   if (!logger.isDevMode()) return;
   if (logger.isLoading && logger.isLoading()) return;
+
+  // Buffered during an event run → printed inside the event group
+  if (captureDiag(level, source, message, data)) return;
 
   const prefix = `[${source}]`;
   switch (level) {
@@ -17,6 +45,7 @@ export function diag(level, source, message, data = null) {
     case 'error': logger.error(prefix, message, data ?? ''); break;
   }
 }
+
 
 /**
  * Query elements with diagnostic logging.
