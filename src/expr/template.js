@@ -1,6 +1,15 @@
 // src/expr/template.js
 import { parse } from './parser.js';
 import { evaluate } from './evaluator.js';
+import { createError } from '../core/errors.js';
+
+function errorMessage(err, expr) {
+  if (err?.message) return err.message;
+  if (err?.code) {
+    return createError(err.code, { expr, position: err.position ?? err.pos }).message;
+  }
+  return String(err);
+}
 
 export function parseTemplate(str) {
   if (typeof str !== 'string') return [{ type: 'text', value: str }];
@@ -53,7 +62,7 @@ export function renderTemplate(template, vars, ctx = {}) {
       return evaluate(ast, vars, ctx);
     } catch (err) {
       // Only prepend context, do not duplicate "Available"
-      throw new Error(`Template parse failed on "{${parts[0].value}}": ${err.message}`);
+      throw new Error(`Template parse failed on "{${parts[0].value}}": ${errorMessage(err, parts[0].value)}`, { cause: err });
     }
   }
 
@@ -68,7 +77,7 @@ export function renderTemplate(template, vars, ctx = {}) {
       out += r.value == null ? '' : String(r.value);
     } catch (err) {
       // Only prepend context, do not duplicate "Available"
-      throw new Error(`Template parse failed on "{${p.value}}": ${err.message}`);
+      throw new Error(`Template parse failed on "{${p.value}}": ${errorMessage(err, p.value)}`, { cause: err });
     }
   }
   return { value: out, store: lastStore };

@@ -103,6 +103,12 @@ x.button("click me", click=[
 x.div(id="app", loadDom=["setText", "#welcome", "DOM is ready!"])
 ```
 
+### Event Behavior Notes
+
+- `click`, `dblclick`, and `submit` handlers call `event.preventDefault()` automatically. This means an `<a href="...">` with a `click` command will not navigate by default, and a checkbox with a `click` command will not toggle by default. Use a dedicated command (`redirect`, `setProps`, etc.) if you need that behavior.
+- `mouseenter` and `mouseleave` only fire for the exact element that carries the attribute; unlike other events, they do not bubble up from children.
+- Multiple commands inside one event are scheduled in parallel. Flow commands (`wait`, `then`, `debounce`, `if`/`elif`/`else`, `for`, `ajaxSuccess`, `ajaxError`, `createFunc`, `callFunc`) complete their body before the next command runs. Everything else is fire-and-forget unless you use `then`.
+
 ---
 
 ## Text Commands
@@ -233,7 +239,9 @@ click=[
 ```
 🔘 These commands add HTML to the DOM.
 
-🛡️ Security (DOMPurify): These three commands automatically use the DOMPurify library. Dangerous tags like script, iframe, and malicious attributes like onerror are completely removed to prevent XSS attacks.
+🛡️ Security (DOMPurify): These three commands automatically use the bundled DOMPurify library. Dangerous tags like `script`, `iframe`, and malicious attributes like `onerror` are removed to prevent XSS attacks.
+
+⚠️ **Whitelist warning:** The sanitizer is not a general-purpose HTML cleaner. It only allows a small set of tags: `b`, `i`, `em`, `strong`, `a`, `p`, `br`, `ul`, `ol`, `li`, `span`, `div`, `pre`, `code`. Allowed attributes are only `href`, `title`, `target`, `class`, `id`, `rel`. Anything else, including `data-*` attributes, is stripped. If you need richer HTML, generate it on your own backend and inject it with the `...Trust` commands.
 
 ### getHtml — Unified Getter Pattern
 
@@ -245,10 +253,10 @@ click=[
 
 ➕ **Index 0:** Command name<br>
 ➕ **Index 1:** Selector, which can be any standard CSS or JS selector, or the keyword `this`.<br>
-➕ **Index 2:** Can be HTML written manually, fetched from another element, or a view returned from the server via Ajax.<br>
-➕ **Index 3:** Delay in executing this command in milliseconds. (Default 0)<br>
+➕ **Index 2:** (Optional) Alias name for the returned HTML.<br>
+➕ **Index 3:** (Optional) Expression used to process the returned HTML.<br>
 
-🔘 `getHtml` returns the content inside the selected tag.
+🔘 `getHtml` returns the `innerHTML` of the selected tag. If the selector matches several elements, it returns an array.
 
 🧾 **Example:** This command, unlike setText, adds the content as an element to the DOM. In this example, a p tag is added to the DOM:
 
@@ -333,7 +341,7 @@ The `getElement` command allows you to store one or more DOM elements in a varia
   ["getElement", "#user-profile", "USER"],
   ["setText", "#out-id", "{USER.id}"],
   ["setText", "#out-class", "{USER.className}"],
-  ["setText", "#out-role", "{USER.dataset.role}"],
+  ["setText", "#out-role", "{USER.data.role}"],
   ["setText", "#out-text", "{USER.innerText}"],
   ["setText", "#out-color", "{USER.style.color}"]
 ]'>
@@ -346,9 +354,11 @@ Using this command, you can access all standard DOM properties. A few common exa
 - **`innerText` and `innerHTML`**: Read text or HTML inside the element.
 - **`id` and `className`**: Read the ID and classes.
 - **`tagName`**: Tag name (e.g., `DIV`).
-- **`dataset`**: Access all `data-*` attributes (e.g., `dataset.userId`).
+- **`data`**: QuickEvent-specific proxy for `data-*` attributes (e.g., `{USER.data.userId}` reads `data-user-id`). The standard `dataset` property is intentionally not proxied.
 - **`style`**: Access inline styles (e.g., `style.color`).
 - **`children` and `parentElement`**: Access child elements and the parent element.
+
+💡 **Note:** Writes to a proxied property or to a `data` value are written back to the element. For a single element the alias is the element proxy; for multiple matches it is an array-like proxy where `{MY_ARRAY.length}` and `{count(MY_ARRAY)}` work, and `{MY_ARRAY.someProp}` reads the property from the first matched element.
 
 ### 🎯 Special Cases
 - **Multiple Elements**: If your selector targets multiple elements (e.g., a class), an array is returned. You can use `count()` or `{MY_ARRAY.length}`.
@@ -371,6 +381,8 @@ Using this command, you can access all standard DOM properties. A few common exa
 
 🔘 `setClass`: Removes existing classes and adds the new class.
 
+💡 `addClass`, `removeClass`, and `toggleClass` accept several space-separated class names and apply each one. `setClass` replaces the whole `className` string.
+
 ---
 
 ## Style Commands
@@ -382,7 +394,10 @@ Using this command, you can access all standard DOM properties. A few common exa
 ["setStyle", "#selector", "style", "delay"]
 ```
 
-🔘 `setStyle`: Removes existing styles and adds the new style.
+🔘 `setStyle`: Clears the element's inline `cssText` and then applies the new styles.
+🔘 `addStyle`: Applies each `property:value` pair without clearing existing styles.
+🔘 `removeStyle`: Takes a **property name only** (e.g. `"color"`), not a `property:value` pair.
+🔘 `toggleStyle`: Takes a `property:value` pair; if the property currently has a value it is removed, otherwise it is set to the given value. A missing value throws.
 
 💡 **Note:** The style commands change **inline style** values.
 
@@ -414,6 +429,7 @@ Uses the Web Animation API and JavaScript's animate method to animate the elemen
 
 ```python
 ["addAttr", "#selector", "Attribute key", "Attribute value", "delay"]
+["setAttr", "#selector", "Attribute key", "Attribute value", "delay"]
 ["removeAttr", "#selector", "Attribute key", "delay"]
 ["getAttr", "#selector", "Attribute key"]
 ["getAttr", "#selector", ["Attribute key", "alias"]]
@@ -422,7 +438,7 @@ Uses the Web Animation API and JavaScript's animate method to animate the elemen
 
 In QuickEvent, we use attribute 2 for different purposes: the first is to change official HTML attributes, and the second is to use it as a variable and store values.
 
-💡 **Note:** In addAttr, if an attribute with the input key exists, it sets its value; otherwise, it adds it.
+💡 **Note:** `addAttr` and `setAttr` currently behave the same: both call `setAttribute` and overwrite any existing value. `removeAttr` removes the attribute. Attribute names are validated: event handlers (`on*`) and `srcdoc` are blocked, and unsafe URL schemes (`javascript:`, `vbscript:`, `data:` except `data:image/*` for `src`) are rejected.
 
 ```python
 click=["addAttr", "#el1", "href", "https://www.nexelpy.net", 0]
@@ -436,7 +452,7 @@ click=["addAttr", "#el1", "counter", 1]
 ```python
 click=[
    ["addAttr", "#el1", "counter", 1],
-   ["addAttr", "#el2", ["getAttr", "#el1"]],
+   ["addAttr", "#el2", ["getAttr", "#el1", "counter"]],
    ["addAttr", "#el3", ["getAttr", "#el1", "my_count", "{my_count+1}"]],
 ]
 ```
@@ -454,9 +470,12 @@ click=["setText", "#el4", ["getAttr", "#el1", "my_count", "{my_count+=1}"]]
 | Operator | Description |
 |---|---|
 | `+ - * / % **` | Arithmetic |
-| `> < >= <= == !=` | Comparison |
+| `> < >= <= == != === !==` | Comparison |
 | `&& \|\| !` | Logical |
 | `+= -= *= /= %=` | Assignment |
+| `?:` | Ternary conditional, e.g. `{ score > 10 ? "big" : "small" }` |
+
+💡 Expressions also support array literals (`[1, 2, 3]`), member access with `.` or `[]` (`{ user.name }`, `{ items[0] }`), and assignment to a member (`{ user.age += 1 }`). The only callable functions are the builtins in the table below.
 
 🧾 **Example:** You can use the attribute key as the variable name instead of an alias:
 
@@ -498,6 +517,7 @@ click=["setText", "#el1", ["getAttr", "span", ["number", "numbers"], "{sum(numbe
 
 ```python
 ["addProps", "#selector", "Props", "delay"]
+["setProps", "#selector", "Props", "delay"]
 ["removeProps", "#selector", "Props", "delay"]
 ["toggleProps", "#selector", "Props", "delay"]
 ```
@@ -516,6 +536,8 @@ click=["addProps", "this", "hidden"]
 click=["addProps", "#terms-checkbox", "checked disabled"]
 click=["removeProps", "#submit-btn", "disabled hidden"]
 ```
+
+⚠️ **Important:** In the current implementation `setProps` does not remove unrelated boolean attributes. It removes and re-adds only the attributes you list, so it behaves like `addProps` for those names. `toggleProps` flips each listed attribute.
 
 
 
@@ -593,6 +615,30 @@ Suppose you want to render a list of information in HTML and simultaneously save
 2. **Safe Parsing:** QuickEvent processes the object before saving, so the HTML parser won't break.
 3. **Easy Access:** Each element's data is stored cleanly in a `data-json-*` attribute and can be read with `getJson`.
 
+## Variables (`var`, `list`, `dict`)
+
+QuickEvent has three commands for creating variables directly inside an event. They are effect commands, so they run in parallel with other effects; their values are available to later commands in the same event.
+
+```python
+["var", "name", value]          # Any value
+["list", "name", ["a", "b"]]    # Array only
+["dict", "name", {"k": "v"}]    # Plain object only
+```
+
+➕ **Index 1:** Variable name. It must be a valid identifier (`[A-Za-z_][A-Za-z0-9_]*`). ⚠️ `var`/`list`/`dict` do not currently block reserved names (`response`, `status_code`, `status_message`, `content_type`, `index`, `tick`), so avoid reusing them; doing so can break Ajax and tick support in the same event.
+➕ **Index 2:** Value. `list` coerces non-array values to `[]`; `dict` coerces non-object values to `{}`.
+
+```python
+click=[
+  ["list", "items", [1, 2, 3]],
+  ["dict", "user", {"name": "Alex"}],
+  ["var", "total", "{sum(items)}"],
+  ["setText", "#out", "{user.name}: {total}"],
+]
+```
+
+💡 Use `var`/`list`/`dict` for event-local data. Use `setJson`/`getJson` when the data must live on a DOM element, and `setLocalStorage`/`getLocalStorage` when it must persist across page loads.
+
 
 ## Utilities
 
@@ -608,6 +654,14 @@ Suppose you want to render a list of information in HTML and simultaneously save
 ["copyClipboard", "selector", "value"]
 ["pasteClipboard", "selector"] 
 ```
+
+🧾 **Utility notes:**
+- `then` is a sequencing keyword handled by the interpreter, not a registered command. Put it between commands.
+- `log` writes through `logger.debug`, so it is only visible when dev mode is on and the log level is `debug`.
+- `redirect` accepts only `http:`/`https:` URLs; `javascript:`, `data:`, and `vbscript:` are blocked.
+- `reload` takes no arguments. `scrollTo` uses smooth scrolling; a numeric target is treated as a vertical pixel offset.
+- `copyClipboard` and `pasteClipboard` are blocking and require a secure context (HTTPS or localhost) plus browser clipboard permission. `copyClipboard` reads `.value` from the element when it exists, otherwise `.textContent`.
+
 🔘 `wait`: <br>
 Creates a delay between two sets of commands. Commands after wait are not executed simultaneously with commands before it, but after the specified duration.<br>
 In the example below, commands 1 and 2 execute simultaneously, and after 2 seconds, commands 3 and 4 execute simultaneously.
@@ -683,12 +737,14 @@ click=["scrollTo", "#target-item", "#my-scrollable-div"]
   "expires": 0,
   "path": "/",
   "domain": "",
-  "secure": True,
+  "secure": "auto",
   "samesite": "lax",
   "partitioned": False
 }
 ```
-(Note: HttpOnly can only be set from the server side and is ignored on the client).
+💡 `secure` is added automatically when the page is HTTPS, when `samesite` is `"none"`, or when `partitioned` is true; pass `"secure": true` to force it. `samesite` accepts `lax`, `strict`, or `none`; any other value throws. `expires` may be a Unix timestamp in seconds or a date string. `max_age` is used first when greater than zero.
+
+(Note: HttpOnly can only be set from the server side; passing it here is ignored. `removeCookie` can only expire cookies visible to `document.cookie`, so HttpOnly cookies cannot be removed from the client.)
 
 🛡️ Security: path and domain values are protected against injection of control characters.
 
@@ -714,6 +770,13 @@ click=["setText", "#el1", ["getCookie", "theme", "my_theme"], 0]
 - `GET`: Fetch information with Query Parameters.
 - `POST`: Send standard form data.
 - `json`: Wraps data with `application/json` header and sends it to the server with POST method so it's directly available in the backend.<br>
+
+💡 **Implementation details:**
+- The method is converted to uppercase. `json` is special-cased to `POST`.
+- For `GET` and `HEAD` with a body, the body is flattened (nested objects become `key[inner]`) and appended as query parameters.
+- For non-GET methods: a `FormData` body is sent as-is; a string body is sent as-is and `Content-Type` stays `text/plain` unless the string itself parses as JSON (then `application/json`); an object body is sent as JSON with `application/json`.
+- The request uses `credentials: "same-origin"` and `mode: "cors"`.
+- The response is parsed by `Content-Type`: JSON is parsed, `text/*`, `xml`, and `javascript` are read as text, `form-data` as `FormData`, and anything else as a `Blob`.
 🧾 **Example:** Fetching data in backend
 
 ```python
@@ -773,6 +836,23 @@ click=[
 
 💡 We use then to ensure that after the server response returns and response is assigned, appendHtml executes.
 
+### Ajax Reserved Variables
+
+After an Ajax call, these variables are available in the same event without a get command:
+
+| Variable | Meaning |
+|---|---|
+| `{response}` | Parsed response body (object, text, FormData, or Blob). It is `null` when the request itself fails. |
+| `{status_code}` | HTTP status code, or `0` for network/connection failure. |
+| `{status_message}` | HTTP status text, or `"Connection failed. Check your internet."` for network failure. |
+| `{content_type}` | Response `Content-Type` header. |
+
+⚠️ `{response.status_code}` and `{response.status_message}` only work when your own server includes those keys in the JSON body. They are not automatically added to the response object. Use the top-level reserved variables instead.
+
+### `QE_links_header` in Vapi Responses
+
+If a successful JSON response contains a `QE_links_header` string, QuickEvent parses it and injects new `<meta>`, stylesheet/preload/icon `<link>`, and `<script src>` tags into `<head>`. Duplicates are skipped, only `rel` values `stylesheet`, `preload`, and `icon` are allowed for links, and URLs must be same-origin. Scripts are injected asynchronously.
+
 ### Success and Error Handling
 
 For real projects, we usually need to know the request result and show an appropriate message to the user.
@@ -785,14 +865,9 @@ For real projects, we usually need to know the request result and show an approp
 `ajaxSuccess`: If the request was sent successfully and the response returned successfully and response was assigned, the commands within it execute.
 
 `ajaxError`:<br>
-If the request or send was unsuccessful, the commands within it execute. Via <br>
-`response.status_code`<br>
-you get the return code from the server, and via<br>
-`response.status_message`<br>
-these two response keys are also available in<br>
-ajaxSuccess.<br>
+If the request or send was unsuccessful, the commands within it execute. Inside both `ajaxSuccess` and `ajaxError`, use the top-level reserved variables `{status_code}` and `{status_message}` (see above). `ajaxError` waits for the pending Ajax request first.
 
-💡 In infrastructure and critical errors (0 and 5xx and 404 routing) where the backend cannot send a status message, status_message is assigned by QuickEvent with default values:
+💡 In infrastructure and critical errors (0, 5xx, and routing 404s) where the backend cannot send a status message, QuickEvent has this fallback table:
 
 | Code | Default Message |
 |---:|---|
@@ -815,10 +890,10 @@ ajaxSuccess.<br>
 | 503 | Service unavailable. Under maintenance. |
 | 504 | Gateway timeout. Try again. |
 
-💡 To change the default value, use the last index to specify the new message:
+⚠️ **Current limitation:** the fallback table and the custom-message map are only applied when the browser provides an empty status text (common with HTTP/2). When the browser sends a status text such as `Not Found`, that text is kept instead. Also, the computed fallback is stored on the execution context but is not written back to the template variable `{status_message}`. Prefer reading `{response.status_message}` from your own server JSON, or branching on `{status_code}`. To customize a message, pass the map in the last index:
 
 ```python
-["ajaxError", ["setText", "#el4", "{response.status_message}"], {404: "This item has been removed."}]
+["ajaxError", ["setText", "#el4", "{status_code}: {status_message}"], {404: "This item has been removed."}]
 ```
 
 🧾 **Example:** Only one of the two branches ajaxSuccess or ajaxError executes:
@@ -979,6 +1054,12 @@ click=[
 
 💡 The `{index}` variable is automatically available in each loop iteration.
 
+💡 Other `for` rules from the implementation:
+- An array source requires exactly one variable name.
+- An object source requires exactly two names: `["key", "value"]`.
+- A loop body item may be a single command array, a nested array of commands, or a string expression. String expressions are evaluated on every iteration.
+- Loop variables and `index` are restored to their previous values after the loop finishes.
+
 ---
 
 ## Tick
@@ -1014,7 +1095,7 @@ click=["setTick", "#el2", "01:00", "++"]
 click=["setTick", "#el3", "01:00:00", "--"]
 ```
 
-💡 You can't set more than standard values for time; for example `01:05:63` or `28:25:99` is not valid.
+💡 The colon format supports up to seven parts and maps them from the right to `s`, `m`, `h`, `d`, `w`, `M` (30 days), `y` (365 days). For example `1:2:3:4` means 1 day, 2 hours, 3 minutes, and 4 seconds. Parts are not range-checked, so `01:05:63` is accepted as 63 seconds.
 
 🧾 Numeric values are also accepted. In this example, 650 seconds is set and run:
 
@@ -1036,6 +1117,8 @@ tick=["setText", "this", "{tick.total}"]
 
 You don't need a get command to use the tick value.
 
+💡 `{tick}` only exposes `h`, `m`, `s`, and `total`; larger units (days/years) are normalized into hours.
+
 🧾 **Example:** The element's text updates every second, and if the remaining time is less than 30 seconds, the text turns red:
 
 ```python
@@ -1049,24 +1132,23 @@ tick=[
 
 💡 The `addClass`, `addStyle`, and `addProps` commands don't add duplicate values; QuickEvent checks before adding. In the above example, addStyle is applied only once.
 
-💡 `addAttr` also works like a Python dictionary: if the value is new, it replaces it; otherwise, the previous value remains.
+💡 `addAttr` simply calls `setAttribute`: if the key already exists, its value is overwritten. If you need a counter or an accumulator, use an expression such as `{counter += 1}` instead of relying on `addAttr` to merge values.
 
 ---
 
 ## Func
 
-### Running External JavaScript Functions
+### Running External JavaScript Functions (`runFunc`) — Currently Disabled
+
+⚠️ **Not available in the current build.** The `runFunc` command is excluded from the command manifest while its security review is pending. Calling it raises an "Unknown command" dispatch error. The source file still exists, but it is not registered.
+
+When it is re-enabled, its planned form is:
 
 ```python
 ["runFunc", "path", "funcname", "arg1", "arg2"]
 ```
 
-Runs a function named funcname from the JS file in path, with the passed arguments.
-
-```python
-click=["runFunc", "/my_lib/myfuncs.js", "myalert", "alex", "43", "972"]
-```
-🛡️ Security (CSP): This command operates in accordance with the browser's Content Security Policy (CSP) and prevents loading scripts from unauthorized domains; unless the target URL is validated by CSP headers.
+It resolves `path` against the current page, allows only `http:`/`https:`, and by default permits only same-origin modules. Cross-origin modules must be opted into with `configureSecurity({ allowedModuleOrigins: ["https://cdn.example.com"] })`.
 
 ### Creating and Calling Custom Functions (Macro)
 
@@ -1120,15 +1202,13 @@ To run the function you created, we use the `callFunc` command.
 ➕ **Index 0:** Command name (`callFunc`)<br>
 ➕ **Index 1:** The attribute name on which the function is defined (e.g., `set_color`)<br>
 ➕ **Index 2:** Selector of the element on which the function is defined (e.g., `#my-macros`)<br>
-➕ **Index 3:** (Optional) A list of values for the function inputs, in the exact order they were defined.
-If the function has only one input, you can write the value directly (e.g., "blue").
-If the function has multiple inputs, you must pass the values as a list in order (e.g., ["blue", "16px"]).
+➕ **Index 3:** (Optional) An array of values for the function inputs, in the exact order they were defined (e.g., `["blue"]` or `["blue", "16px"]`). Always use an array, even for a single input; passing a bare string would be indexed character by character.
 
 **🧾 Example:**
 ```html
 <!-- Call a function that takes an input -->
-<button click='["callFunc", "set_color", "#my-macros", "blue"]'>Blue it</button>
-<button click='["callFunc", "set_color", "#my-macros", "green"]'>Green it</button>
+<button click='["callFunc", "set_color", "#my-macros", ["blue"]]'>Blue it</button>
+<button click='["callFunc", "set_color", "#my-macros", ["green"]]'>Green it</button>
 ```
 
 💡 **Note:** Use this feature to modularize repetitive code.
@@ -1159,15 +1239,15 @@ Dialog list structure:
 ➕ **Index 1:** Position of the dialog that attaches to the anchor; like `start-top` (`start` for x and `top` for y)<br>
 ➕ **Index 2:** Dialog's distance from the anchor on the x axis<br>
 ➕ **Index 3:** Dialog's distance from the anchor on the y axis<br>
-➕ **Index 4:** Auto-hide flag; if True, hides by clicking outside the dialog or pressing Escape. If False, you must create a button to hide it.
+➕ **Index 4:** Auto-hide flag; if True, hides when the user presses the pointer outside the dialog and outside its anchor element. Escape is **not** handled by `showDialog` (unlike `showModal`); if you need it, add a `keydown` handler. If False, you must create a button to hide it.
 
 🧾 **Example:**
 
 ```python
-["showDialog", ["#dialog-tag", "start-top", "1rem", 8, True], ["#anchor", "end-bottom"], 0, 500]
+["showDialog", ["#dialog-tag", "start-top", 8, 8, True], ["#anchor", "end-bottom"], 0, 500]
 ```
 
-💡 In offset values, an integer means pixels.
+💡 Offset values are parsed with `parseFloat`, so they are always pixels. A value like `"1rem"` becomes `1` pixel, not one rem.
 
 Anchor list structure:
 
@@ -1231,6 +1311,37 @@ click=["showDialog", ["#dialog-tag", "center-center", 0, 0, False], ["viewport",
 
 💡 Viewport selector is a special value used instead of a real element selector; viewport refers to the browser's visible area, and body refers to the page content.
 
+💡 **Implementation note:** `showDialog` uses the native non-modal `dialog.show()`, not `showModal()`. The dialog is therefore not moved into the browser's Top Layer and does not create a backdrop. For `body`, QuickEvent switches the dialog to `position: absolute` so it scrolls with the document; for `viewport` and real elements it stays `position: fixed`. After opening, QuickEvent restores the previous scroll position so the browser's automatic focus scroll does not move the page.
+
+🔗 **Chaining:** If a dialog has a `chain` attribute, opening it closes any other open `<dialog>` that has the same `chain` value. This is useful for single-open dropdown menus.
+```html
+<dialog id="menu-a" chain="main-menu">...</dialog>
+<dialog id="menu-b" chain="main-menu">...</dialog>
+```
+
+🪝 **Hover submenus (`submenu`):** Add a `submenu="selector"` attribute to the element that fires `mouseenter`/`mouseleave`. When it is present, `showDialog`/`hideDialog` treat that dialog as a hover submenu:
+- Moving from the trigger into the submenu keeps it open (no event-cycle flicker).
+- Leaving starts a grace timer instead of closing immediately; re-entering the trigger or the submenu cancels it.
+- A submenu opened from inside another dialog keeps its parent dialogs open, so nested menus work.
+- If the dialog is already visible, `showDialog` does nothing (no re-run or re-animation).
+
+The grace defaults to **200ms**; override it with `submenu-delay="ms"` (or `submenu__delay` when using the Python builder). Without a `submenu` attribute the commands behave exactly as before.
+```python
+x.button("hover me", submenu="#D1", submenu__delay=200,
+  mouseenter=["showDialog", ["#D1", "start-top", "1rem", 8, True], ["this", "end-bottom"], 0, 300],
+  mouseleave=["hideDialog", "#D1", 0, 300])
+
+with x.dialog(id="D1"):
+    x.h1("Hello World", submenu="#D2",
+      mouseenter=["showDialog", ["#D2", "start-top", "1rem", 8, True], ["this", "end-bottom"], 0, 300],
+      mouseleave=["hideDialog", "#D2", 0, 300])
+
+with x.dialog(id="D2"):
+    ...
+```
+
+⚠️ `hideDialog`'s second argument (delay) is currently ignored; the closing animation starts immediately and only the duration argument is used.
+
 ⚠️ The dialog command is not a replacement for modal: it has no backdrop or focus and doesn't block the page.
 
 ```python
@@ -1247,14 +1358,31 @@ mouseleave=["hideDialog", "#dialog-tag"]
 Displays a modal in the center of the screen.
 
 ```python
-["showModal", "selector", {"backdrop style"}, "auto hide", "delay", "duration"]
-["hideModal", "selector", "delay", "duration"]
+["showModal", "selector", {"backdrop style"}, "auto hide", "delay", "duration", "animation"]
+["hideModal", "selector", "delay", "duration", "animation"]
 ```
 
 ```python
 click=["showModal", "#modal", {}, True, 0, 500]
+click=["showModal", "#modal", {}, True, 0, 500, "zoom"]
 click=["hideModal", "#modal", 0, 500]
 ```
+
+### Modal Animation Presets
+
+The optional final argument selects an entry animation. `hideModal` accepts the same name for its exit animation.
+
+| Name | Effect |
+|---|---|
+| `fade` | Opacity only (default) |
+| `zoom` | Scale from 0.8 to 1 |
+| `slideDown` | Slides down from above |
+| `slideUp` | Slides up from below |
+| `slideLeft` | Slides horizontally from the right |
+| `slideRight` | Slides horizontally from the left |
+| `none` | No animation |
+
+⚠️ Unknown names fall back to `none` and log a warning. `slideLeft`/`slideRight` currently animate to `translateY(0)` instead of `translateX(0)`; they still render, but if you need exact horizontal motion, verify the result in your target browser.
 
 If backdrop style is empty (`{}`), a black backdrop with 50 opacity and background blur is created. For a custom backdrop, enter your desired style as follows:
 
@@ -1668,6 +1796,69 @@ Browsers provide a storage space called `localStorage` where you can persist dat
 
 
 
+## Development Mode, Logging & Errors
+
+QuickEvent ships with a development mode that turns silent failures into structured console output. In production it stays quiet so the page console is not polluted.
+
+### Enabling Development Mode
+
+QuickEvent asks the backend once at startup:
+
+```http
+GET /nexelpy/quickevent/debug-mode
+```
+
+The endpoint may return `{ "dev_mode": true, "log_level": "debug" }`. If it is unavailable, QuickEvent falls back to `window.QE_DEV_MODE` and then to the `dev_mode=True` cookie. Log levels are `debug`, `info`, `warn`, and `error` (default `info`).
+
+### What You See in Dev Mode
+
+Each event run opens a collapsed `console.group` titled `[QE] <event> on <element> (<ms>)`. Inside it:
+
+- A `console.table` with one row per command: index, type, name, arguments, duration, and error.
+- The Ajax response, when there is one.
+- QuickEvent's own diagnostics and warnings, when any were captured.
+
+```
+[QE] click on <button#save> (12.4ms)
+  index | type      | name      | duration | error
+  0     | command   | addProps  | 0.2      |
+  1     | command   | ajax      | 11.8     |
+```
+
+### Error Codes
+
+Errors are normalized into `QEError` objects with a code, phase, message, hint, command, element, attribute, and event:
+
+| Code | Phase | Meaning |
+|---|---|---|
+| `E001` | dispatch | Unknown command name (with a suggested correction). |
+| `E002` | parse | Invalid JSON in an event attribute. |
+| `E003`–`E005` | parse | Invalid expression, unexpected token, unexpected end. |
+| `E010` | validate | Wrong argument type or count for a command. |
+| `E011`–`E012` | resolve | Non-source command nested as an argument; source produced no value. |
+| `E020`–`E022` | flow | `elif`/`else` without `if`, or nested `if`. |
+| `E030`–`E031` | security | Unsafe expression; missing capability. |
+| `E040` | network | Request failed. |
+| `E050` | execute | Command threw during execution. |
+
+### Reporter and Sinks
+
+`QE.init({ sinks, dedupWindow })` accepts custom sinks. Two are built in: `consoleSink` (dev-mode console output) and `memorySink` (pushes to `window.__QE_ERRORS__`). Duplicate errors within the dedup window are dropped.
+
+```javascript
+import QE, { memorySink } from "./quickevent.min.js";
+QE.init({ sinks: [memorySink], dedupWindow: 1000 });
+```
+
+## Security & Capabilities
+
+- Commands declare capabilities such as `dom.write`, `dom.read`, `network.fetch`, `clipboard.read`, `clipboard.write`, `storage.read`, `storage.write`, `browser.cookie`, `nav.redirect`, `nav.reload`, `dom.focus`, `dom.scroll`, `dom.animate`, `dom.dialog`, and `dom.modal`.
+- The expression language is sandboxed: only whitelisted identifiers, operators, and builtin functions are allowed. `window` and `event` are read-only special identifiers; `scopingSelector` resolves the nearest `[data-scoping]` parent or warns and returns `null`.
+- Variable names are validated against `[A-Za-z_][A-Za-z0-9_]*` and a forbidden list (`__proto__`, `constructor`, `prototype`). Reserved names (`response`, `status_code`, `status_message`, `content_type`, `index`, `tick`) are defined in the security module but only the internal `setVar` helper enforces them; `var`/`list`/`dict` currently accept them, so avoid shadowing.
+- `configureSecurity({ maxCallDepth, allowedModuleOrigins })` tunes the recursive `callFunc` limit (default 32) and the module origins allowed by `runFunc` if it is ever re-enabled.
+- Attribute writes are guarded: `on*` names and `srcdoc` are blocked, and unsafe URL schemes are rejected for `href`, `src`, `action`, and friends.
+- `setHtml`/`appendHtml`/`prependHtml` run through the bundled DOMPurify whitelist described in the HTML section. The `...Trust` variants bypass it and should only receive server-rendered content.
+
 ## 🆕 New Features & Important Changes (Recent Versions)
 
 This section covers features added in recent versions that are not mentioned in the earlier documentation sections.
@@ -1698,13 +1889,13 @@ Store one or more DOM elements in a variable and access their standard propertie
 ```
 
 ### 4. `setAttr` Command (Overwrite Attribute)
-Unlike `addAttr` which only updates the value, `setAttr` completely wipes the previous value and sets the new one. Ideal for changing `href` or `src`.
+`setAttr` sets or replaces an attribute. In the current implementation it is identical to `addAttr`; both call `setAttribute`.
 ```python
 ["setAttr", "this", "href", "{ new_url }"]
 ```
 
 ### 5. `setProps` Command (Overwrite Props)
-Removes all existing props (like `checked` or `disabled`) and adds only the new ones.
+Removes and re-adds the props you list. It does not remove unrelated boolean attributes, so it currently behaves like `addProps` for the listed names.
 ```python
 ["setProps", "#my-btn", "disabled"]
 ```
@@ -1755,7 +1946,7 @@ If the second argument is omitted, text is read from the element itself. If prov
 ```
 
 ### 12. `showDialog` & `showModal` Improvements
-Dialogs now render in the browser's Top Layer using `showModal()` and are not affected by any parent (like `transform` or `overflow`). Also, the Backdrop in `showDialog` is completely transparent and disabled.
+`showModal` renders in the browser's Top Layer using `showModal()` and is not affected by parent `transform`/`overflow`. `showDialog` remains a non-modal popover built on `show()`: it does not enter the Top Layer and has no backdrop. It does support `body` anchors that scroll with the page, `viewport` anchors that stay fixed, auto-hide on outside click, and `chain` groups. See the Dialog section for details.
 ```python
 ["showDialog", ["#my-popover", "start-top", 0, 5, true], ["this", "center-bottom"], 0, 300]
 ```

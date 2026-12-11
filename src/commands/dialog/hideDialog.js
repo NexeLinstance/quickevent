@@ -1,69 +1,12 @@
 // src/commands/dialog/hideDialog.js
 import { diag, formatElement } from '../../core/diagnose.js';
-
-// ------------------------
-// State helpers
-// ------------------------
-function setDialogState(dialog, state) {
-  dialog.dataset.dialogState = state;
-}
-
-function getDialogState(dialog) {
-  return dialog.dataset.dialogState || 'idle';
-}
-
-// ------------------------
-// Fade animation
-// ------------------------
-function runFadeAnimation(dialog, targetOpacity, duration, onEnd) {
-  const currentOpacity = parseFloat(window.getComputedStyle(dialog).opacity) || 0;
-
-  if (dialog.__currentAnimation) {
-    dialog.__currentAnimation.cancel();
-    dialog.__currentAnimation = null;
-  }
-
-  const anim = dialog.animate([{ opacity: currentOpacity }, { opacity: targetOpacity }], {
-    duration: duration,
-    easing: 'ease-out',
-    fill: 'forwards'
-  });
-
-  dialog.__currentAnimation = anim;
-
-  anim.onfinish = () => {
-    dialog.animate([{ opacity: targetOpacity }, { opacity: targetOpacity }], { duration: 0, fill: 'forwards' });
-    anim.cancel();
-    dialog.__currentAnimation = null;
-    setDialogState(dialog, 'idle');
-    if (onEnd) onEnd();
-  };
-}
-
-function fadeOut(dialog, duration, onFinish) {
-  setDialogState(dialog, 'hiding');
-
-  runFadeAnimation(dialog, 0, duration, () => {
-    dialog.getAnimations().forEach(a => a.cancel());
-    if (dialog.open) dialog.close();
-    if (onFinish) onFinish();
-  });
-}
-
-// ------------------------
-// Auto-hide cleanup
-// ------------------------
-function unbindAutoHide(dialog) {
-  if (dialog.__autoHideListener) {
-    window.removeEventListener('pointerdown', dialog.__autoHideListener, true);
-    delete dialog.__autoHideListener;
-  }
-}
+import { getDialogState, fadeOutDialog, unbindDialogAutoHide } from './dialogHelper.js';
+import { deferHoverClose } from './hoverMenuHelper.js';
 
 // ------------------------
 // Command
 // ------------------------
-export default {
+const hideDialog = {
   name: 'hideDialog',
   kind: 'effect',
   capabilities: ['dom.dialog'],
@@ -73,6 +16,8 @@ export default {
   // run
   // ------------------------
   run(ctx, [selector, _delay, duration = 150]) {
+    if (deferHoverClose(ctx, selector, duration, hideDialog)) return;
+
     const dialog = ctx.dom.query(selector)[0];
 
     // ------------------------
@@ -103,7 +48,9 @@ export default {
 
     diag('debug', 'hideDialog', `${formatElement(dialog)} state=${currentState}`);
 
-    unbindAutoHide(dialog);
-    fadeOut(dialog, duration, () => {});
+    unbindDialogAutoHide(dialog);
+    fadeOutDialog(dialog, duration, () => {});
   },
 };
+
+export default hideDialog;

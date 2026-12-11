@@ -100,7 +100,7 @@ export function validateSafe(name, schema, args) {
 }
 
 export function registerValidator(name, fn) {
-  if (typeof name !== 'string' || typeof fn !== 'function') {
+  if (typeof name !== 'string' || name.length === 0 || typeof fn !== 'function') {
     throw new Error('registerValidator: invalid arguments');
   }
   VALIDATORS[name] = fn;

@@ -167,7 +167,8 @@ function wrapElementArray(elements) {
     get(target, prop) {
       if (typeof prop === 'symbol') return target[prop];
       if (typeof prop === 'string' && !isNaN(prop)) return target[prop];
-      if (prop in Array.prototype) return target[prop].bind(target);
+      if (prop === 'length') return target.length;
+      if (prop in Array.prototype && typeof target[prop] === 'function') return target[prop].bind(target);
       if (target.length > 0) return target[0][prop];
       return undefined;
     },

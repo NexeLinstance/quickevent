@@ -192,6 +192,17 @@ export function normalizeError(err, ctx = {}) {
     return err;
   }
 
+  // Preserve compact internal error codes (such as E020/E021 from flow commands
+  // and E004/E005 from the expression parser) instead of flattening them.
+  if (err && typeof err === 'object' && CODES[err.code]) {
+    return createError(err.code, {
+      ...err,
+      ...ctx,
+      position: err.position ?? err.pos,
+      cause: err.cause,
+    });
+  }
+
   return new QEError('E050', {
     name: ctx.command?.name ?? 'unknown',
     cause: err,

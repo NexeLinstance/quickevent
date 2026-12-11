@@ -1,21 +1,16 @@
 // src/commands/dialog/showDialog.js
 import { diag, formatElement } from '../../core/diagnose.js';
-
-// ------------------------
-// State helpers
-// ------------------------
-function setDialogState(dialog, state) {
-  dialog.dataset.dialogState = state;
-}
-
-function getDialogState(dialog) {
-  return dialog.dataset.dialogState || 'idle';
-}
+import { setDialogState, getDialogState, runDialogFade, fadeOutDialog, unbindDialogAutoHide } from './dialogHelper.js';
+import { prepareHoverOpen } from './hoverMenuHelper.js';
+import hideDialog from './hideDialog.js';
 
 // ------------------------
 // Reset styles
 // ------------------------
-function resetDialogStyles(dialog) {
+function resetDialogStyles(dialog, anchorSelector = 'viewport') {
+  // Viewport and element anchors use viewport coordinates from getBoundingClientRect.
+  // The body anchor uses document coordinates, so it must scroll with the page.
+  const position = anchorSelector === 'body' ? 'absolute' : 'fixed';
   dialog.animate([{}, {
     backgroundColor: 'transparent',
     border: 'none',
@@ -23,7 +18,7 @@ function resetDialogStyles(dialog) {
     padding: '0px',
     outline: 'none',
     boxShadow: 'none',
-    position: 'fixed',
+    position,
     zIndex: '999999',
     left: '0px',
     top: '0px',
@@ -79,39 +74,10 @@ function positionDialog(dialog, dialogConfig, anchorConfig) {
 }
 
 // ------------------------
-// Fade animation
-// ------------------------
-function runFadeAnimation(dialog, targetOpacity, duration, delay, onEnd) {
-  const currentOpacity = parseFloat(window.getComputedStyle(dialog).opacity) || 0;
-
-  if (dialog.__currentAnimation) {
-    dialog.__currentAnimation.cancel();
-    dialog.__currentAnimation = null;
-  }
-
-  const anim = dialog.animate([{ opacity: currentOpacity }, { opacity: targetOpacity }], {
-    duration: duration,
-    delay: delay,
-    easing: 'ease-out',
-    fill: 'forwards'
-  });
-
-  dialog.__currentAnimation = anim;
-
-  anim.onfinish = () => {
-    dialog.animate([{ opacity: targetOpacity }, { opacity: targetOpacity }], { duration: 0, fill: 'forwards' });
-    anim.cancel();
-    dialog.__currentAnimation = null;
-    setDialogState(dialog, 'idle');
-    if (onEnd) onEnd();
-  };
-}
-
-// ------------------------
 // Fade in / out
 // ------------------------
 function fadeIn(dialog, dialogConfig, anchorConfig, duration, delay) {
-  resetDialogStyles(dialog);
+  resetDialogStyles(dialog, anchorConfig?.[0]);
   
   if (!dialog.open) {
     dialog.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 0, fill: 'forwards' });
@@ -123,17 +89,7 @@ function fadeIn(dialog, dialogConfig, anchorConfig, duration, delay) {
   }
 
   setDialogState(dialog, 'showing');
-  runFadeAnimation(dialog, 1, duration, delay);
-}
-
-function fadeOut(dialog, duration, onFinish) {
-  setDialogState(dialog, 'hiding');
-
-  runFadeAnimation(dialog, 0, duration, 0, () => {
-    dialog.getAnimations().forEach(a => a.cancel());
-    if (dialog.open) dialog.close();
-    if (onFinish) onFinish();
-  });
+  runDialogFade(dialog, 1, duration, { delay, easing: 'ease-out', fill: 'forwards' });
 }
 
 // ------------------------
@@ -151,8 +107,8 @@ function bindAutoHide(dialog, duration) {
   const handler = (event) => {
     if (getDialogState(dialog) === 'hiding') return;
     if (isClickOutside(dialog, event)) {
-      unbindAutoHide(dialog);
-      fadeOut(dialog, duration);
+      unbindDialogAutoHide(dialog);
+      fadeOutDialog(dialog, duration, undefined, { delay: 0, easing: 'ease-out', fill: 'forwards' });
     }
   };
 
@@ -164,13 +120,6 @@ function bindAutoHide(dialog, duration) {
   }, 10);
 }
 
-function unbindAutoHide(dialog) {
-  if (dialog.__autoHideListener) {
-    window.removeEventListener('pointerdown', dialog.__autoHideListener, true);
-    delete dialog.__autoHideListener;
-  }
-}
-
 // ------------------------
 // Chain helpers
 // ------------------------
@@ -180,8 +129,8 @@ function closeChainedDialogs(dialog, duration) {
 
   document.querySelectorAll(`dialog[chain="${chainValue}"]`).forEach(otherDialog => {
     if (otherDialog !== dialog && otherDialog.open) {
-      unbindAutoHide(otherDialog);
-      fadeOut(otherDialog, duration);
+      unbindDialogAutoHide(otherDialog);
+      fadeOutDialog(otherDialog, duration, undefined, { delay: 0, easing: 'ease-out', fill: 'forwards' });
     }
   });
 }
@@ -190,6 +139,10 @@ function closeChainedDialogs(dialog, duration) {
 // showDialog (internal)
 // ------------------------
 function showDialog(dialog, dialogConfig, anchorConfig, autoHide, duration, fade, delay) {
+  // Showing a native dialog can focus its first control and scroll it into view.
+  // Preserve the page position because dialog placement should not move the page.
+  const scrollX = window.scrollX;
+  const scrollY = window.scrollY;
   const currentState = getDialogState(dialog);
   if (currentState === 'showing' || (dialog.open && currentState === 'idle')) return;
   
@@ -211,7 +164,7 @@ function showDialog(dialog, dialogConfig, anchorConfig, autoHide, duration, fade
     setDialogState(dialog, 'idle');
     
     if (!dialog.open) dialog.show();
-    resetDialogStyles(dialog);
+    resetDialogStyles(dialog, anchorConfig?.[0]);
     
     if (dialogConfig && anchorConfig) {
       positionDialog(dialog, dialogConfig, anchorConfig);
@@ -222,6 +175,8 @@ function showDialog(dialog, dialogConfig, anchorConfig, autoHide, duration, fade
   }
 
   if (autoHide) bindAutoHide(dialog, duration);
+
+  window.scrollTo({ left: scrollX, top: scrollY, behavior: 'instant' });
 }
 
 // ------------------------
@@ -237,6 +192,8 @@ export default {
   // run
   // ------------------------
   run(ctx, [dialogConfig, anchorConfig, _delay = 0, duration]) {
+    prepareHoverOpen(ctx, dialogConfig, duration, hideDialog);
+
     const dialog = ctx.dom.query(dialogConfig[0])[0];
 
     // ------------------------
@@ -263,12 +220,18 @@ export default {
       autoHide: dialogConfig[4],
     });
 
+    // Already visible: don't re-run (no fade-out + fade-in churn on re-hover).
+    if (dialog.open && currentState !== 'hiding') {
+      diag('debug', 'showDialog', `${formatElement(dialog)} already open, skipped`);
+      return;
+    }
+
     const autoHide = dialogConfig[4];
 
     if (dialog.open) {
-      fadeOut(dialog, 150, () => {
+      fadeOutDialog(dialog, 150, () => {
         showDialog(dialog, dialogConfig, anchorConfig, autoHide, duration, true, _delay);
-      });
+      }, { delay: 0, easing: 'ease-out', fill: 'forwards' });
     } else {
       showDialog(dialog, dialogConfig, anchorConfig, autoHide, duration, true, _delay);
     }

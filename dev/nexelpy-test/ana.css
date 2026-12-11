@@ -1,0 +1,479 @@
+/* ============================================================
+   Neumorphism Base Styles
+   فقط هم‌رنگ پس‌زمینه — دو حالت: raised / inset
+   ============================================================ */
+
+/* ---------- متغیرهای پایه ---------- */
+:root {
+  --neu-bg: #e0e5ec;
+  --neu-bg-light: #f0f5fc;   /* سایه روشن (بالا-چپ) */
+  --neu-bg-dark: #a3b1c6;    /* سایه تیره (پایین-راست) */
+
+  --neu-text: #4a5568;
+  --neu-text-soft: #6b7280;
+  --neu-text-active: #2d3748;
+
+  --neu-radius: 16px;
+
+  /* سایه‌های برجسته (raised) */
+  --neu-distance: 8px;
+  --neu-blur: 16px;
+
+  /* سایه‌های فرورفته (inset) — کوچیک‌تر تا توی هم نرن */
+  --neu-distance-inset: 4px;
+  --neu-blur-inset: 8px;
+
+  --neu-transition: 0.25s ease;
+}
+
+/* ---------- بک‌گراند بدنه ---------- */
+body {
+  background: var(--neu-bg);
+  color: var(--neu-text);
+}
+
+/* ============================================================
+   کلاس‌های کمکی سایه
+   ============================================================ */
+
+/* حالت برجسته */
+.neu-raised {
+  background: var(--neu-bg);
+  border-radius: var(--neu-radius);
+  box-shadow:
+    var(--neu-distance) var(--neu-distance) var(--neu-blur) var(--neu-bg-dark),
+    calc(-1 * var(--neu-distance)) calc(-1 * var(--neu-distance)) var(--neu-blur) var(--neu-bg-light);
+}
+
+/* حالت فرورفته — با مقادیر کوچیک‌تر */
+.neu-inset {
+  background: var(--neu-bg);
+  border-radius: var(--neu-radius);
+  box-shadow:
+    inset var(--neu-distance-inset) var(--neu-distance-inset) var(--neu-blur-inset) var(--neu-bg-dark),
+    inset calc(-1 * var(--neu-distance-inset)) calc(-1 * var(--neu-distance-inset)) var(--neu-blur-inset) var(--neu-bg-light);
+}
+
+/* حالت صاف */
+.neu-flat {
+  background: var(--neu-bg);
+  border-radius: var(--neu-radius);
+  box-shadow:
+    3px 3px 6px var(--neu-bg-dark),
+    -3px -3px 6px var(--neu-bg-light);
+}
+
+/* ============================================================
+   🔘 دکمه‌ها
+   ============================================================ */
+
+/* ---------- دکمه پایه (برجسته) ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: none;
+  outline: none;
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  text-decoration: none;
+  user-select: none;
+
+  background: var(--neu-bg);
+  color: var(--neu-text);
+  border-radius: var(--neu-radius);
+  box-shadow:
+    var(--neu-distance) var(--neu-distance) var(--neu-blur) var(--neu-bg-dark),
+    calc(-1 * var(--neu-distance)) calc(-1 * var(--neu-distance)) var(--neu-blur) var(--neu-bg-light);
+
+  transition:
+    box-shadow var(--neu-transition),
+    color var(--neu-transition),
+    transform var(--neu-transition);
+}
+
+/* hover دکمه برجسته — کمی عمیق‌تر */
+.btn:hover {
+  color: var(--neu-text-active);
+  box-shadow:
+    10px 10px 20px var(--neu-bg-dark),
+    -10px -10px 20px var(--neu-bg-light);
+}
+
+/* active دکمه برجسته — به فرورفته تبدیل می‌شود */
+.btn:active,
+.btn.is-pressed {
+  transform: scale(0.98);
+  color: var(--neu-text-active);
+  box-shadow:
+    inset 5px 5px 10px var(--neu-bg-dark),
+    inset -5px -5px 10px var(--neu-bg-light);
+}
+
+/* focus */
+.btn:focus-visible {
+  outline: 2px solid var(--neu-bg-dark);
+  outline-offset: 3px;
+}
+
+/* disabled */
+.btn:disabled,
+.btn.is-disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+  transform: none;
+  box-shadow:
+    3px 3px 6px var(--neu-bg-dark),
+    -3px -3px 6px var(--neu-bg-light);
+}
+
+/* ---------- دکمه فرورفته ---------- */
+.btn--inset {
+  background: var(--neu-bg);
+  color: var(--neu-text-soft);
+  box-shadow:
+    inset var(--neu-distance-inset) var(--neu-distance-inset) var(--neu-blur-inset) var(--neu-bg-dark),
+    inset calc(-1 * var(--neu-distance-inset)) calc(-1 * var(--neu-distance-inset)) var(--neu-blur-inset) var(--neu-bg-light);
+}
+
+/* hover دکمه فرورفته — کمی از فرو رفتگی کم می‌شود (نزدیک‌تر به سطح) */
+.btn--inset:hover {
+  color: var(--neu-text);
+  box-shadow:
+    inset 3px 3px 6px var(--neu-bg-dark),
+    inset -3px -3px 6px var(--neu-bg-light);
+}
+
+/* active دکمه فرورفته — کاملاً صاف (حس کلیک) */
+.btn--inset:active,
+.btn--inset.is-pressed {
+  transform: scale(0.98);
+  color: var(--neu-text-active);
+  box-shadow:
+    inset 1px 1px 2px var(--neu-bg-dark),
+    inset -1px -1px 2px var(--neu-bg-light);
+}
+
+/* ---------- دکمه صاف ---------- */
+.btn--flat {
+  background: var(--neu-bg);
+  color: var(--neu-text);
+  box-shadow:
+    3px 3px 6px var(--neu-bg-dark),
+    -3px -3px 6px var(--neu-bg-light);
+}
+
+.btn--flat:hover {
+  color: var(--neu-text-active);
+  box-shadow:
+    5px 5px 10px var(--neu-bg-dark),
+    -5px -5px 10px var(--neu-bg-light);
+}
+
+.btn--flat:active {
+  transform: scale(0.98);
+  box-shadow:
+    inset 3px 3px 6px var(--neu-bg-dark),
+    inset -3px -3px 6px var(--neu-bg-light);
+}
+
+/* ============================================================
+   📦 Sections / Containers — دو حالت: raised / inset
+   ============================================================ */
+
+/* ---------- سکشن پایه (برجسته) ---------- */
+.neu-section {
+  background: var(--neu-bg);
+  border-radius: var(--neu-radius);
+  padding: 24px; /* پیش‌فرض — قابل override */
+  box-shadow:
+    var(--neu-distance) var(--neu-distance) var(--neu-blur) var(--neu-bg-dark),
+    calc(-1 * var(--neu-distance)) calc(-1 * var(--neu-distance)) var(--neu-blur) var(--neu-bg-light);
+  transition: box-shadow var(--neu-transition);
+}
+
+/* hover سکشن برجسته — کمی عمیق‌تر */
+.neu-section:hover {
+  box-shadow:
+    10px 10px 20px var(--neu-bg-dark),
+    -10px -10px 20px var(--neu-bg-light);
+}
+
+/* ---------- سکشن فرورفته ---------- */
+.neu-section--inset {
+  background: var(--neu-bg);
+  border-radius: var(--neu-radius);
+  padding: 24px;
+  box-shadow:
+    inset var(--neu-distance-inset) var(--neu-distance-inset) var(--neu-blur-inset) var(--neu-bg-dark),
+    inset calc(-1 * var(--neu-distance-inset)) calc(-1 * var(--neu-distance-inset)) var(--neu-blur-inset) var(--neu-bg-light);
+  transition: box-shadow var(--neu-transition);
+}
+
+/* hover سکشن فرورفته — کم‌عمق‌تر */
+.neu-section--inset:hover {
+  box-shadow:
+    inset 3px 3px 6px var(--neu-bg-dark),
+    inset -3px -3px 6px var(--neu-bg-light);
+}
+
+/* ---------- سکشن صاف ---------- */
+.neu-section--flat {
+  background: var(--neu-bg);
+  border-radius: var(--neu-radius);
+  padding: 24px;
+  box-shadow:
+    3px 3px 6px var(--neu-bg-dark),
+    -3px -3px 6px var(--neu-bg-light);
+  transition: box-shadow var(--neu-transition);
+}
+
+.neu-section--flat:hover {
+  box-shadow:
+    5px 5px 10px var(--neu-bg-dark),
+    -5px -5px 10px var(--neu-bg-light);
+}
+
+/* ============================================================
+   🧾 Inputs — Text Input با Wrapper
+   دو حالت: raised / inset
+   ============================================================ */
+
+/* ---------- Wrapper پایه (برجسته) ---------- */
+.input-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--neu-bg);
+  border-radius: var(--neu-radius);
+  padding: 0 14px;
+  box-shadow:
+    var(--neu-distance) var(--neu-distance) var(--neu-blur) var(--neu-bg-dark),
+    calc(-1 * var(--neu-distance)) calc(-1 * var(--neu-distance)) var(--neu-blur) var(--neu-bg-light);
+  transition:
+    box-shadow var(--neu-transition),
+    transform var(--neu-transition);
+}
+
+/* hover wrapper برجسته — کمی عمیق‌تر */
+.input-wrap:hover {
+  box-shadow:
+    10px 10px 20px var(--neu-bg-dark),
+    -10px -10px 20px var(--neu-bg-light);
+}
+
+/* focus-within — وقتی داخل اینپوت کلیک می‌شه، فرورفته می‌شه */
+.input-wrap:focus-within {
+  box-shadow:
+    inset var(--neu-distance-inset) var(--neu-distance-inset) var(--neu-blur-inset) var(--neu-bg-dark),
+    inset calc(-1 * var(--neu-distance-inset)) calc(-1 * var(--neu-distance-inset)) var(--neu-blur-inset) var(--neu-bg-light);
+}
+
+/* ---------- Wrapper فرورفته ---------- */
+.input-wrap--inset {
+  background: var(--neu-bg);
+  box-shadow:
+    inset var(--neu-distance-inset) var(--neu-distance-inset) var(--neu-blur-inset) var(--neu-bg-dark),
+    inset calc(-1 * var(--neu-distance-inset)) calc(-1 * var(--neu-distance-inset)) var(--neu-blur-inset) var(--neu-bg-light);
+}
+
+/* hover wrapper فرورفته — کم‌عمق‌تر */
+.input-wrap--inset:hover {
+  box-shadow:
+    inset 3px 3px 6px var(--neu-bg-dark),
+    inset -3px -3px 6px var(--neu-bg-light);
+}
+
+/* focus-within فرورفته — تقریباً صاف */
+.input-wrap--inset:focus-within {
+  box-shadow:
+    inset 1px 1px 2px var(--neu-bg-dark),
+    inset -1px -1px 2px var(--neu-bg-light);
+}
+
+/* ---------- خودِ input داخل wrapper ---------- */
+.input-wrap > input,
+.input-wrap > textarea {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--neu-text);
+  font-family: inherit;
+  font-size: inherit;
+  line-height: 1.4;
+  padding: 10px 0;
+  box-shadow: none;
+  appearance: none;
+}
+
+.input-wrap > input::placeholder,
+.input-wrap > textarea::placeholder {
+  color: var(--neu-text-soft);
+  opacity: 0.8;
+}
+
+.input-wrap > input:disabled,
+.input-wrap > textarea:disabled {
+  cursor: not-allowed;
+  color: var(--neu-text-soft);
+  opacity: 0.6;
+}
+
+/* ---------- فرزندان کنار اینپوت (آیکون، دکمه، ...) ---------- */
+.input-wrap > .input-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  color: var(--neu-text-soft);
+  transition: color var(--neu-transition);
+}
+
+.input-wrap:focus-within > .input-icon {
+  color: var(--neu-text-active);
+}
+
+/* دکمه آیکونی داخل اینپوت — برجسته کوچیک */
+.input-wrap > .input-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  border: none;
+  cursor: pointer;
+  background: var(--neu-bg);
+  color: var(--neu-text-soft);
+  border-radius: 50%;
+  padding: 6px;
+  box-shadow:
+    2px 2px 4px var(--neu-bg-dark),
+    -2px -2px 4px var(--neu-bg-light);
+  transition:
+    box-shadow var(--neu-transition),
+    color var(--neu-transition),
+    transform var(--neu-transition);
+}
+
+.input-wrap > .input-btn:hover {
+  color: var(--neu-text-active);
+  box-shadow:
+    3px 3px 6px var(--neu-bg-dark),
+    -3px -3px 6px var(--neu-bg-light);
+}
+
+.input-wrap > .input-btn:active {
+  transform: scale(0.95);
+  box-shadow:
+    inset 2px 2px 4px var(--neu-bg-dark),
+    inset -2px -2px 4px var(--neu-bg-light);
+}
+
+
+/* ============================================================
+   📂 Summary (کولپس) — دو حالت: raised / inset
+   فقط <summary> استایل می‌شود؛ <details> دست‌نخورده می‌ماند
+   ============================================================ */
+
+/* ---------- summary پایه (برجسته) ---------- */
+.neu-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  list-style: none; /* حذف فلش پیش‌فرض */
+  user-select: none;
+
+  background: var(--neu-bg);
+  color: var(--neu-text);
+  border-radius: var(--neu-radius);
+  padding: 14px 20px;
+  font-family: inherit;
+  font-weight: 600;
+  box-shadow:
+    var(--neu-distance) var(--neu-distance) var(--neu-blur) var(--neu-bg-dark),
+    calc(-1 * var(--neu-distance)) calc(-1 * var(--neu-distance)) var(--neu-blur) var(--neu-bg-light);
+  transition:
+    box-shadow var(--neu-transition),
+    color var(--neu-transition),
+    transform var(--neu-transition);
+}
+
+/* حذف فلش پیش‌فرض در سفاری/کروم */
+.neu-summary::-webkit-details-marker {
+  display: none;
+}
+
+/* hover summary برجسته — کمی عمیق‌تر */
+.neu-summary:hover {
+  color: var(--neu-text-active);
+  box-shadow:
+    10px 10px 20px var(--neu-bg-dark),
+    -10px -10px 20px var(--neu-bg-light);
+}
+
+/* active summary برجسته — فرورفته می‌شود */
+.neu-summary:active {
+  transform: scale(0.99);
+  box-shadow:
+    inset 5px 5px 10px var(--neu-bg-dark),
+    inset -5px -5px 10px var(--neu-bg-light);
+}
+
+/* focus */
+.neu-summary:focus-visible {
+  outline: 2px solid var(--neu-bg-dark);
+  outline-offset: 3px;
+}
+
+/* ---------- summary فرورفته ---------- */
+.neu-summary--inset {
+  background: var(--neu-bg);
+  color: var(--neu-text-soft);
+  box-shadow:
+    inset var(--neu-distance-inset) var(--neu-distance-inset) var(--neu-blur-inset) var(--neu-bg-dark),
+    inset calc(-1 * var(--neu-distance-inset)) calc(-1 * var(--neu-distance-inset)) var(--neu-blur-inset) var(--neu-bg-light);
+}
+
+/* hover summary فرورفته — کم‌عمق‌تر */
+.neu-summary--inset:hover {
+  color: var(--neu-text);
+  box-shadow:
+    inset 3px 3px 6px var(--neu-bg-dark),
+    inset -3px -3px 6px var(--neu-bg-light);
+}
+
+/* active summary فرورفته — تقریباً صاف */
+.neu-summary--inset:active {
+  transform: scale(0.99);
+  color: var(--neu-text-active);
+  box-shadow:
+    inset 1px 1px 2px var(--neu-bg-dark),
+    inset -1px -1px 2px var(--neu-bg-light);
+}
+
+/* ---------- آیکون فلش (اختیاری) ---------- */
+.neu-summary > .summary-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  color: var(--neu-text-soft);
+  transition: transform var(--neu-transition), color var(--neu-transition);
+}
+
+/* وقتی باز شد، فلش بچرخد */
+details[open] > .neu-summary > .summary-icon {
+  transform: rotate(180deg);
+  color: var(--neu-text-active);
+}
+
+/* یا اگر از ::after استفاده کردی */
+details[open] > .neu-summary::after {
+  transform: rotate(180deg);
+}

@@ -1,20 +1,6 @@
 // src/commands/modal/showModal.js
-import { ANIMATIONS, applyReset, getState, setState, closeModal } from './modalHelper.js';
+import { ANIMATIONS, applyReset, getState, setState, closeModal, unbindAutoHide } from './modalHelper.js';
 import { diag, formatElement } from '../../core/diagnose.js';
-
-// ------------------------
-// Local helpers
-// ------------------------
-function unbindAutoHide(el) {
-  if (el.__qeClickHandler) {
-    el.removeEventListener('click', el.__qeClickHandler);
-    delete el.__qeClickHandler;
-  }
-  if (el.__qeCancelHandler) {
-    el.removeEventListener('cancel', el.__qeCancelHandler);
-    delete el.__qeCancelHandler;
-  }
-}
 
 // ------------------------
 // Command

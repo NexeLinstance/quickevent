@@ -178,6 +178,18 @@ function closeModal(el, delay = 0, duration = 300, type = 'fade') {
   }
 }
 
+// Shared cleanup for the auto-hide listeners installed by showModal.
+export function unbindAutoHide(el) {
+  if (el.__qeClickHandler) {
+    el.removeEventListener('click', el.__qeClickHandler);
+    delete el.__qeClickHandler;
+  }
+  if (el.__qeCancelHandler) {
+    el.removeEventListener('cancel', el.__qeCancelHandler);
+    delete el.__qeCancelHandler;
+  }
+}
+
 // ------------------------
 // Exports
 // ------------------------
