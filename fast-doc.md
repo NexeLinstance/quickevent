@@ -33,13 +33,13 @@ Each command in QuickEvent is a **list (array)** where index zero is the command
 ## Quick Start
 #### HTML
 ```html
-<script type="module" src="https://cdn.jsdelivr.net/gh/NexeLinstance/quickevent@cdn/quickevent.min.js"></script>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/NexeLinstance/quickevent@cdn/quickevent-markers.css">
+<script type="module" src="https://nexelinstance.github.io/quickevent/quickevent.min.js"></script>
+<link rel="stylesheet" href="https://nexelinstance.github.io/quickevent/quickevent-markers.css">
 ```
 #### Nexelpy (Python)
 ```python
-x.script(parent=x.headTag, type="module", props="defer", src="https://cdn.jsdelivr.net/gh/NexeLinstance/quickevent@cdn/quickevent.min.js")
-x.link(parent=x.HEAD_tag, rel="stylesheet", href="https://cdn.jsdelivr.net/gh/NexeLinstance/quickevent@cdn/quickevent-markers.css")
+x.script(parent=x.headTag, type="module", props="defer", src="https://nexelinstance.github.io/quickevent/quickevent.min.js")
+x.link(parent=x.HEAD_tag, rel="stylesheet", href="https://nexelinstance.github.io/quickevent/quickevent-markers.css")
 ```
 
 
@@ -1620,7 +1620,7 @@ x.button("Toggle", click=["toggleCollapse", "#my-details", 0, 300])
 ## Ready Markers (Markers CSS)
 To provide users with beautiful, professional markers without writing a single line of CSS, a separate CSS file called quickevent-markers.css is provided. This file must be loaded in the page's head tag.
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/NexeLinstance/quickevent@cdn/quickevent-markers.css">
+<link rel="stylesheet" href="https://nexelinstance.github.io/quickevent/quickevent-markers.css">
 ```
 After loading this file, you can change the marker appearance by adding classes to the summary tag:
 If you use Nexelpy, you don't need to add the style file; this is done automatically.

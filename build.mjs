@@ -86,7 +86,7 @@ try {
     console.log('\n✅ Versions already in sync. Building...\n');
   }
 
-  run('npm run build');
+  run('npm run bundle');
 
   console.log('\n✅ Build complete! Files are in /dist');
   console.log('   - dist/quickevent.min.js');

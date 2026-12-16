@@ -1,6 +1,6 @@
 {
   "name": "quickevent",
-  "version": "1.4.25",
+  "version": "1.4.27",
   "description": "Attribute-driven command framework for the DOM.",
   "type": "module",
   "main": "src/quickevent.js",
@@ -15,7 +15,8 @@
   ],
   "scripts": {
     "test": "node --test dev/node-tests",
-    "build": "esbuild src/quickevent.js --bundle --minify --format=esm --external:*/purify.min.js --outfile=dist/quickevent.tmp.js && terser dist/quickevent.tmp.js -c passes=3 -m -o dist/quickevent.min.js && rm dist/quickevent.tmp.js",
+    "build": "node build.mjs",
+    "bundle": "esbuild src/quickevent.js --bundle --minify --format=esm --external:*/purify.min.js --outfile=dist/quickevent.tmp.js && terser dist/quickevent.tmp.js -c passes=3 -m -o dist/quickevent.min.js && rm dist/quickevent.tmp.js",
     "build:all": "node build.mjs",
     "clean": "rm -rf dist"
   },

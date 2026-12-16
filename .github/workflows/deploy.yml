@@ -1,0 +1,104 @@
+name: Build and deploy CDN
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: quickevent-pages
+  cancel-in-progress: false
+
+jobs:
+  build-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build bundle
+        run: npm run build
+
+      - name: Download DOMPurify
+        run: |
+          mkdir -p dist/lib
+          curl -fL -o dist/lib/purify.min.js "https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"
+
+      - name: Copy Markers CSS to dist
+        run: |
+          mkdir -p dist
+          cp src/assets/quickevent-markers.css dist/quickevent-markers.css
+
+      - name: Read version and create tag
+        id: version
+        run: |
+          VERSION=$(node -e "const fs=require('fs');const m=fs.readFileSync('src/version.js','utf8').match(/version\s*=\s*[\"']([^\"']+)[\"']/);if(!m)process.exit(1);console.log(m[1])")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          if git ls-remote --exit-code --tags origin "refs/tags/$VERSION" >/dev/null 2>&1; then
+            echo "Tag $VERSION already exists on remote, skipping."
+          else
+            git tag "$VERSION"
+            git push origin "$VERSION"
+          fi
+
+      - name: Deploy to gh-pages
+        run: |
+          set -euo pipefail
+
+          rm -rf /tmp/artifacts
+          mkdir -p /tmp/artifacts/lib
+          cp dist/quickevent.min.js dist/quickevent-markers.css /tmp/artifacts/
+          cp dist/lib/purify.min.js /tmp/artifacts/lib/
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          if git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1; then
+            git fetch origin gh-pages
+            git checkout -B gh-pages origin/gh-pages
+          else
+            git checkout --orphan gh-pages
+            git rm -rf . >/dev/null 2>&1 || true
+            git clean -fdx
+          fi
+
+          mkdir -p latest/lib "$VERSION/lib"
+
+          cp /tmp/artifacts/quickevent.min.js /tmp/artifacts/quickevent-markers.css .
+          cp /tmp/artifacts/lib/purify.min.js lib/
+
+          cp /tmp/artifacts/quickevent.min.js /tmp/artifacts/quickevent-markers.css latest/
+          cp /tmp/artifacts/lib/purify.min.js latest/lib/
+
+          cp /tmp/artifacts/quickevent.min.js /tmp/artifacts/quickevent-markers.css "$VERSION/"
+          cp /tmp/artifacts/lib/purify.min.js "$VERSION/lib/"
+
+          printf '{"version":"%s"}\n' "$VERSION" > version.json
+          cp version.json latest/version.json
+          touch .nojekyll
+
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to deploy."
+          else
+            git commit -m "deploy: v${VERSION}"
+            git push origin gh-pages
+          fi

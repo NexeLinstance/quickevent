@@ -1,0 +1,38 @@
+name: Cleanup releases and old tags
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Delete old releases and tags
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          REPO="${{ github.repository }}"
+          VERSION=$(node -e "const fs=require('fs');const m=fs.readFileSync('src/version.js','utf8').match(/version\s*=\s*[\"']([^\"']+)[\"']/);if(!m)process.exit(1);console.log(m[1])")
+          echo "Keeping tag: $VERSION"
+
+          # Delete all releases (without touching their tags)
+          gh release list --repo "$REPO" --limit 1000 --json tagName --jq '.[].tagName' | while read -r tag; do
+            [ -z "$tag" ] && continue
+            echo "Deleting release: $tag"
+            gh release delete "$tag" --repo "$REPO" --yes || true
+          done
+
+          # Delete all tags except the current version
+          gh api --paginate "repos/$REPO/tags?per_page=100" --jq '.[].name' | while read -r tag; do
+            [ -z "$tag" ] && continue
+            [ "$tag" = "$VERSION" ] && continue
+            echo "Deleting tag: $tag"
+            gh api -X DELETE "repos/$REPO/git/refs/tags/$tag" || true
+          done

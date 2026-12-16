@@ -33,13 +33,13 @@ setText(selector, text)
 ## Quick start
 #### html
 ```html
-<script type="module" src="https://cdn.jsdelivr.net/gh/NexeLinstance/quickevent@cdn/quickevent.min.js"></script>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/NexeLinstance/quickevent@cdn/quickevent-markers.css">
+<script type="module" src="https://nexelinstance.github.io/quickevent/quickevent.min.js"></script>
+<link rel="stylesheet" href="https://nexelinstance.github.io/quickevent/quickevent-markers.css">
 ```
 #### Nexelpy (Python)
 ```python
-x.script(parent=x.headTag, type="module", props="defer", src="https://cdn.jsdelivr.net/gh/NexeLinstance/quickevent@cdn/quickevent.min.js")
-x.link(parent=x.HEAD_tag, rel="stylesheet", href="https://cdn.jsdelivr.net/gh/NexeLinstance/quickevent@cdn/quickevent-markers.css")
+x.script(parent=x.headTag, type="module", props="defer", src="https://nexelinstance.github.io/quickevent/quickevent.min.js")
+x.link(parent=x.HEAD_tag, rel="stylesheet", href="https://nexelinstance.github.io/quickevent/quickevent-markers.css")
 ```
 
 
@@ -1624,7 +1624,7 @@ x.button("Toggle", click=["toggleCollapse", "#my-details", 0, 300])
 ## مارکرهای آماده (Markers CSS)
 برای اینکه کاربران بدون نوشتن حتی یک خط CSS، مارکرهای زیبا و حرفه‌ای داشته باشند، یک فایل CSS جداگانه به نام quickevent-markers.css ارائه شده است. این فایل باید در تگ head صفحه لود شود.
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/NexeLinstance/quickevent@cdn/quickevent-markers.css">
+<link rel="stylesheet" href="https://nexelinstance.github.io/quickevent/quickevent-markers.css">
 ```
 پس از لود این فایل، می‌توانید با اضافه کردن کلاس‌ها به تگ summary، ظاهر مارکر را تغییر دهید:
 اگه از نکسل پای استفاده میکنید نیازی به اضافه کردن فایل استایل ندارید اینکار اتوماتیک انجام میشود

@@ -44,8 +44,8 @@
 ```html
 <!-- بارگذاری فریم‌ورک -->
 <!-- Load the framework -->
-<script type="module" src="https://cdn.jsdelivr.net/gh/NexeLinstance/quickevent@cdn/quickevent.min.js"></script>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/NexeLinstance/quickevent@cdn/quickevent-markers.css">
+<script type="module" src="https://nexelinstance.github.io/quickevent/quickevent.min.js"></script>
+<link rel="stylesheet" href="https://nexelinstance.github.io/quickevent/quickevent-markers.css">
 
 <button click='["setText", "#message", "سلام دنیا! 🎉"]'>
   کلیک کنید
@@ -64,7 +64,7 @@ async def home():
     x = View(__file__, title="QuickEvent Demo")
     
     # Load QuickEvent in the head
-    x.script(parent=x.headTag, type="module", props="defer", src="https://cdn.jsdelivr.net/gh/NexeLinstance/quickevent@cdn/quickevent.min.js")
+    x.script(parent=x.headTag, type="module", props="defer", src="https://nexelinstance.github.io/quickevent/quickevent.min.js")
     # استفاده از کامندها مستقیماً در کامپوننت‌های پایتون
     x.button("ثبت نام", click=["setText", "#status", "با موفقیت ثبت شد! ✅"])
     x.p(id="status", text="وضعیت: نامشخص")
