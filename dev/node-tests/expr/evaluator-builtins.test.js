@@ -82,9 +82,37 @@ test('member access tolerates nullish values and computed keys', () => {
 test('evaluate gives useful errors for unknown names and unsafe calls', () => {
   assert.throws(() => value('missing', { known: 1 }), /Unknown identifier: "missing".*known/);
   assert.throws(() => value('unknownFn(1)'), /Unknown function: "unknownFn"/);
-  assert.throws(() => value('user.method()', { user: { method() {} } }), /Only builtin functions can be called/);
+  assert.throws(() => value('user.missing()', { user: { method() {} } }), /"missing" is not a function/);
   assert.throws(() => value('1 = 2'), /Assignment target must be an identifier or a member/);
   assert.throws(() => value('item.name = 2', { item: null }), /Cannot assign to null or undefined object/);
+});
+
+test('evaluate calls object methods with the correct this binding', () => {
+  const user = {
+    name: 'Ada',
+    greet(prefix) { return `${prefix} ${this.name}`; },
+  };
+  assert.equal(value('user.greet("Hello")', { user }), 'Hello Ada');
+});
+
+test('evaluate resolves own window globals and calls their methods', () => {
+  const hadWindow = Object.hasOwn(globalThis, 'window');
+  const previousWindow = globalThis.window;
+  const sent = [];
+  globalThis.window = {
+    chat: {
+      send(message) { sent.push(message); return 'sent'; },
+    },
+  };
+  try {
+    assert.equal(value('chat.send("hello")'), 'sent');
+    assert.deepEqual(sent, ['hello']);
+    assert.equal(value('window.chat.send("again")'), 'sent');
+    assert.deepEqual(sent, ['hello', 'again']);
+  } finally {
+    if (hadWindow) globalThis.window = previousWindow;
+    else delete globalThis.window;
+  }
 });
 
 test('evaluate reports unknown AST nodes and operators', () => {

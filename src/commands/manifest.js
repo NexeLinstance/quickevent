@@ -23,6 +23,7 @@ import storage from './storage/index.js';
 import varCmd from './var/index.js';
 import createFunc from './func/createFunc.js';
 import callFunc from './func/callFunc.js';
+import webSocket from './websocket/index.js';
 
 const allCommands = [
   ...text,
@@ -48,6 +49,7 @@ const allCommands = [
   getJson,
   ...storage,
   ...varCmd,
+  ...webSocket,
 ];
 
 

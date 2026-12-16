@@ -37,8 +37,8 @@ Simply add the QuickEvent script to your page and define the logic in the `click
 
 ```html
 <!-- Load the framework -->
-<script type="module" src="https://cdn.jsdelivr.net/gh/NexeLinstance/quickevent@main/dist/quickevent.min.js"></script>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/NexeLinstance/quickevent@main/dist/quickevent-markers.css">
+<script type="module" src="https://cdn.jsdelivr.net/gh/NexeLinstance/quickevent@cdn/quickevent.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/NexeLinstance/quickevent@cdn/quickevent-markers.css">
 
 <button click='["setText", "#message", "Hello World! 🎉"]'>
   Click Me
@@ -57,7 +57,7 @@ async def home():
     x = View(__file__, title="QuickEvent Demo")
     
     # Load QuickEvent in the head
-    x.script(parent=x.headTag, type="module", props="defer", src="https://cdn.jsdelivr.net/gh/NexeLinstance/quickevent@main/dist/quickevent.min.js")
+    x.script(parent=x.headTag, type="module", props="defer", src="https://cdn.jsdelivr.net/gh/NexeLinstance/quickevent@cdn/quickevent.min.js")
     
     # Use commands directly in Python components
     x.button("Register", click=["setText", "#status", "Successfully registered! ✅"])
@@ -123,6 +123,7 @@ Create containers with the `data-scoping` attribute and use `{scopingSelector}` 
 | **Dialog** | `showDialog`, `hideDialog`, `showModal`, `hideModal` | Create Popovers and Modals. |
 | **Animate** | `animate` | Animate elements using the Web Animations API. |
 | **Ajax** | `ajax`, `ajaxSuccess`, `ajaxError` | Send server requests and manage responses. |
+| **WebSocket** | `webSocket`, `socketOpen`, `socketMessage`, `socketError`, `socketClosed` | Open a two-way connection and handle its events. |
 | **Func** | `runFunc`, `createFunc`, `callFunc` | Create and call custom functions. |
 
 ---

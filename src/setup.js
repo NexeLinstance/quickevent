@@ -18,6 +18,7 @@ export function init(options = {}) {
     registry,
     reporter,
     logger,
+    sockets: Object.create(null),
     version: options.version ?? null,
   };
 

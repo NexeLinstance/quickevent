@@ -33,13 +33,13 @@ Each command in QuickEvent is a **list (array)** where index zero is the command
 ## Quick Start
 #### HTML
 ```html
-<script type="module" src="https://cdn.jsdelivr.net/gh/NexeLinstance/quickevent@main/dist/quickevent.min.js"></script>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/NexeLinstance/quickevent@main/dist/quickevent-markers.css">
+<script type="module" src="https://cdn.jsdelivr.net/gh/NexeLinstance/quickevent@cdn/quickevent.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/NexeLinstance/quickevent@cdn/quickevent-markers.css">
 ```
 #### Nexelpy (Python)
 ```python
-x.script(parent=x.headTag, type="module", props="defer", src="https://cdn.jsdelivr.net/gh/NexeLinstance/quickevent@main/dist/quickevent.min.js")
-x.link(parent=x.HEAD_tag, rel="stylesheet", href="https://cdn.jsdelivr.net/gh/NexeLinstance/quickevent@main/dist/quickevent-markers.css")
+x.script(parent=x.headTag, type="module", props="defer", src="https://cdn.jsdelivr.net/gh/NexeLinstance/quickevent@cdn/quickevent.min.js")
+x.link(parent=x.HEAD_tag, rel="stylesheet", href="https://cdn.jsdelivr.net/gh/NexeLinstance/quickevent@cdn/quickevent-markers.css")
 ```
 
 
@@ -939,6 +939,184 @@ click=[
 💡 Like other sections, use nested lists for multiple commands. ajaxSuccess and ajaxError take a list (array) as input.
 
 💡 If you use Vapi in nexelpy, you may have added style and script links to the head tag in the backend view. Those tags are created in a key called `QE_links_header`. QuickEvent ensures that non-duplicate links are added to the current page's head tag without writing a command.
+
+## 🔌 WebSocket Connection (Two-Way Communication with the Server)
+
+### What Is WebSocket?
+
+With Ajax, the browser sends one request and the server returns one response. With WebSocket, the browser and server keep an open, persistent connection, and both sides can send messages at any time. This is useful for chat, live notifications, real-time status, and anything that should not keep sending new requests.
+
+In QuickEvent you create a WebSocket connection with the `webSocket` command. After that, the connection is available as a global variable under the name you chose, so you can send messages or close the connection with an Expression.
+
+### Creating a Connection
+
+```python
+["webSocket", "ws://127.0.0.1:8000/ws/chat", "chat"]
+```
+
+This command has only one signature:
+
+| Argument | Meaning |
+|---|---|
+| First argument | WebSocket URL, such as `ws://127.0.0.1:8000/ws/chat` or `wss://example.com/ws/chat` |
+| Second argument | Global variable name; required and must be a valid name |
+
+After it runs:
+
+```js
+window.chat              // the WebSocket object itself
+window.QE.sockets.chat   // the same connection in the QuickEvent registry
+```
+
+The name `chat` remains available until the page is refreshed. If you create the same name and URL again, QuickEvent reuses the open or connecting connection instead of creating a duplicate.
+
+Relative URLs are supported too:
+
+```python
+["webSocket", "/ws/chat", "chat"]
+```
+
+In that case, an `http` page resolves to `ws` and an `https` page resolves to `wss`.
+
+### Connection Events
+
+To know when the connection opens, receives a message, fails, or closes, there are four commands:
+
+```python
+["socketOpen", "chat", [ ... ]]
+["socketMessage", "chat", [ ... ]]
+["socketError", "chat", [ ... ]]
+["socketClosed", "chat", [ ... ]]
+```
+
+The first argument is the connection name and the second argument is the list of commands to run when that event happens.
+
+Important: these commands do not run the body immediately; they wait for the event. `socketMessage` runs its body every time a message arrives from the server. If the connection is already open, `socketOpen` runs its body immediately.
+
+Register handlers right after `webSocket`:
+
+```python
+["webSocket", "ws://127.0.0.1:8000/ws/chat", "chat"],
+["then"],
+["socketOpen", "chat", [
+  ["setText", "#status", "Connected"]
+]],
+["socketMessage", "chat", [
+  ["appendHtml", "#messages", "<div>{socket.message.text}</div>"]
+]],
+["socketError", "chat", [
+  ["setText", "#status", "Connection error"]
+]],
+["socketClosed", "chat", [
+  ["setText", "#status", "Disconnected: {socket.code} {socket.reason}"]
+]],
+```
+
+### Variables Inside Each Event
+
+Inside each event body, a `socket` object is available with the current event data. The WebSocket connection itself is still available through its global name such as `{chat}`:
+
+| Event | Variables |
+|---|---|
+| `socketOpen` | `{socket.name}`, `{socket.connection}` |
+| `socketMessage` | `{socket.name}`, `{socket.connection}`, `{socket.message}`, `{socket.messageText}` |
+| `socketError` | `{socket.name}`, `{socket.connection}`, `{socket.error}`, `{socket.errorMessage}` |
+| `socketClosed` | `{socket.name}`, `{socket.connection}`, `{socket.code}`, `{socket.reason}`, `{socket.wasClean}` |
+
+`{socket.connection}` is the WebSocket object itself; `{socket.connection.send('hello')}` is equivalent to `{chat.send('hello')}`. `{socket.name}` is the connection name.
+
+About `{socket.message}`:
+
+- If the server sends JSON, `{socket.message}` is the parsed object; for example `{socket.message.text}`.
+- If the server sends plain text, `{socket.message}` is that text.
+- `{socket.messageText}` is always the raw message text.
+
+### Sending Messages and Closing with Expressions
+
+Because the connection is available globally under the name `chat`, you can call WebSocket methods directly:
+
+```python
+"{chat.send('hello')}"
+```
+
+To send JSON, pass the JSON text as a string:
+
+```python
+"{chat.send('{\"text\":\"hello\"}')}"
+```
+
+Close the connection:
+
+```python
+"{chat.close()}"
+```
+
+Read the connection state:
+
+```python
+"{chat.readyState}"
+```
+
+`readyState` values:
+
+| Value | Meaning |
+|---:|---|
+| `0` | Connecting (`CONNECTING`) |
+| `1` | Open (`OPEN`) |
+| `2` | Closing (`CLOSING`) |
+| `3` | Closed (`CLOSED`) |
+
+### Complete Example
+
+This example creates the connection once after the page is ready and registers the handlers once:
+
+```html
+<body loadDom='[
+  ["webSocket", "ws://127.0.0.1:8000/ws/chat", "chat"],
+  ["then"],
+  ["socketOpen", "chat", [
+    ["setText", "#status", "Connected"]
+  ]],
+  ["socketMessage", "chat", [
+    ["appendHtml", "#messages", "<div>{socket.message.text}</div>"]
+  ]],
+  ["socketError", "chat", [
+    ["setText", "#status", "Connection error"]
+  ]],
+  ["socketClosed", "chat", [
+    ["setText", "#status", "Disconnected: {socket.code} {socket.reason}"]
+  ]]
+]'>
+  <div id="status">Connecting...</div>
+  <div id="messages"></div>
+  <button click='["{chat.send(\"hello\")}"]'>Send hello</button>
+</body>
+```
+
+### Multiple Connections
+
+Each connection has its own global name:
+
+```python
+["webSocket", "ws://127.0.0.1:8000/ws/chat", "chat"],
+["webSocket", "ws://127.0.0.1:8000/ws/notify", "notify"],
+```
+
+Then use them independently:
+
+```python
+"{chat.send('hello')}"
+"{notify.send('ping')}"
+"{notify.close()}"
+```
+
+### Important Notes for Beginners
+
+- Your server must expose a WebSocket route at that URL; a normal HTTP route will not work.
+- If the page is served over `https`, use `wss://`. Browsers usually block `ws://` from an `https` page.
+- Browsers do not allow custom headers such as `Authorization` on WebSocket connections. Use cookies or a query string (for example `?token=...`) for authentication.
+- `socketError` usually has little detail in browsers. Handle it to show a friendly message, and also check `socketClosed` for the connection state.
+- Register handlers in `loadDom` or another one-time event so they are not registered again on every click.
 
 ## If / Else
 

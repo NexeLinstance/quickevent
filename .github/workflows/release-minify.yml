@@ -1,11 +1,18 @@
 name: Release build
 
 on:
+  push:
+    branches: [main]
   release:
     types: [published]
+  workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: quickevent-cdn
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -36,17 +43,22 @@ jobs:
           cp src/assets/quickevent-markers.css dist/quickevent-markers.css
 
       - name: Upload release assets
+        if: github.event_name == 'release'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
-          gh release upload "${GITHUB_REF_NAME}" \
+          gh release upload "${RELEASE_TAG}" \
             dist/quickevent.min.js \
             dist/lib/purify.min.js \
             dist/quickevent-markers.css \
             --clobber
 
       - name: Push to cdn branch and update tags
+        env:
+          RELEASE_BODY: ${{ github.event.release.body }}
         run: |
+          VERSION=$(node -e "console.log(JSON.parse(require('fs').readFileSync('package.json','utf8')).version)")
           mkdir -p /tmp/cdn-tmp/lib
           cp dist/quickevent.min.js /tmp/cdn-tmp/quickevent.min.js
           cp dist/lib/purify.min.js /tmp/cdn-tmp/lib/purify.min.js
@@ -60,24 +72,31 @@ jobs:
           git clean -fdx
           cp -r /tmp/cdn-tmp/* .
           git add quickevent.min.js quickevent-markers.css lib/purify.min.js
-          git commit -m "cdn: ${GITHUB_REF_NAME}"
+          git commit -m "cdn: v${VERSION}"
           git push -f origin cdn
 
           git tag -f latest
           git push origin latest -f
 
-          if echo "${{ github.event.release.body }}" | grep -q "\[stable\]"; then
+          if [ "${{ github.event_name }}" = "release" ] && echo "$RELEASE_BODY" | grep -q "\[stable\]"; then
             echo "Marking this release as stable..."
             git tag -f stable
             git push origin stable -f
           fi
 
       - name: Purge jsDelivr cache
+        env:
+          RELEASE_BODY: ${{ github.event.release.body }}
         run: |
+          curl -fsS "https://purge.jsdelivr.net/gh/NexeLinstance/quickevent@cdn/quickevent.min.js" || true
+          curl -fsS "https://purge.jsdelivr.net/gh/NexeLinstance/quickevent@cdn/quickevent-markers.css" || true
+          curl -fsS "https://purge.jsdelivr.net/gh/NexeLinstance/quickevent@cdn/lib/purify.min.js" || true
           curl -fsS "https://purge.jsdelivr.net/gh/NexeLinstance/quickevent@latest/quickevent.min.js" || true
           curl -fsS "https://purge.jsdelivr.net/gh/NexeLinstance/quickevent@latest/quickevent-markers.css" || true
+          curl -fsS "https://purge.jsdelivr.net/gh/NexeLinstance/quickevent@main/dist/quickevent.min.js" || true
+          curl -fsS "https://purge.jsdelivr.net/gh/NexeLinstance/quickevent@main/dist/quickevent-markers.css" || true
           
-          if echo "${{ github.event.release.body }}" | grep -q "\[stable\]"; then
+          if [ "${{ github.event_name }}" = "release" ] && echo "$RELEASE_BODY" | grep -q "\[stable\]"; then
             curl -fsS "https://purge.jsdelivr.net/gh/NexeLinstance/quickevent@stable/quickevent.min.js" || true
             curl -fsS "https://purge.jsdelivr.net/gh/NexeLinstance/quickevent@stable/quickevent-markers.css" || true
           fi

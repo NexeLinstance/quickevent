@@ -44,8 +44,8 @@
 ```html
 <!-- بارگذاری فریم‌ورک -->
 <!-- Load the framework -->
-<script type="module" src="https://cdn.jsdelivr.net/gh/NexeLinstance/quickevent@main/dist/quickevent.min.js"></script>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/NexeLinstance/quickevent@main/dist/quickevent-markers.css">
+<script type="module" src="https://cdn.jsdelivr.net/gh/NexeLinstance/quickevent@cdn/quickevent.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/NexeLinstance/quickevent@cdn/quickevent-markers.css">
 
 <button click='["setText", "#message", "سلام دنیا! 🎉"]'>
   کلیک کنید
@@ -64,7 +64,7 @@ async def home():
     x = View(__file__, title="QuickEvent Demo")
     
     # Load QuickEvent in the head
-    x.script(parent=x.headTag, type="module", props="defer", src="https://cdn.jsdelivr.net/gh/NexeLinstance/quickevent@main/dist/quickevent.min.js")
+    x.script(parent=x.headTag, type="module", props="defer", src="https://cdn.jsdelivr.net/gh/NexeLinstance/quickevent@cdn/quickevent.min.js")
     # استفاده از کامندها مستقیماً در کامپوننت‌های پایتون
     x.button("ثبت نام", click=["setText", "#status", "با موفقیت ثبت شد! ✅"])
     x.p(id="status", text="وضعیت: نامشخص")
@@ -126,6 +126,7 @@ async def home():
 | **دیالوگ (Dialog)** | `showDialog`, `hideDialog`, `showModal`, `hideModal` | ساخت Popover و Modal. |
 | **انیمیشن (Animate)** | `animate` | انیمیت کردن المان‌ها با Web Animations API. |
 | **شبکه (Ajax)** | `ajax`, `ajaxSuccess`, `ajaxError` | ارسال درخواست به سرور و مدیریت پاسخ. |
+| **وب‌سوکت (WebSocket)** | `webSocket`, `socketOpen`, `socketMessage`, `socketError`, `socketClosed` | باز کردن ارتباط دوطرفه و مدیریت رویدادهای آن. |
 | **توابع (Func)** | `runFunc`, `createFunc`, `callFunc` | ساخت و فراخوانی توابع سفارشی. |
 
 ---

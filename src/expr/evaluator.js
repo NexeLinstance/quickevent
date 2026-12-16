@@ -33,6 +33,9 @@ function evalNode(node, vars, ctx) {
         }
         return { value: val, store: null };
       }
+      if (typeof window !== 'undefined' && window != null && node.name in window) {
+        return { value: window[node.name], store: null };
+      }
 
       const available = Object.keys(vars).filter(k => !k.startsWith('_'));
       const msg = available.length
@@ -75,8 +78,29 @@ function evalNode(node, vars, ctx) {
 
     case 'Call': {
       const callee = node.callee;
+
+      if (callee.type === 'Member') {
+        const obj = evalNode(callee.object, vars, ctx).value;
+        const key =
+          typeof callee.property === 'string'
+            ? callee.property
+            : evalNode(callee.property, vars, ctx).value;
+
+        if (obj == null) {
+          throw new Error(`Cannot call "${key}" on null or undefined.`);
+        }
+
+        const fn = obj[key];
+        if (typeof fn !== 'function') {
+          throw new Error(`"${key}" is not a function.`);
+        }
+
+        const args = node.args.map(a => evalNode(a, vars, ctx).value);
+        return { value: fn.apply(obj, args), store: null };
+      }
+
       if (callee.type !== 'Identifier') {
-        throw new Error('Only builtin functions can be called.');
+        throw new Error('Only builtin functions and object methods can be called.');
       }
       
       if (!Object.prototype.hasOwnProperty.call(BUILTINS, callee.name)) {
