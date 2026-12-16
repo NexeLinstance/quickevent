@@ -80,7 +80,7 @@ jobs:
             git clean -fdx
           fi
 
-          mkdir -p latest/lib "$VERSION/lib"
+          mkdir -p lib latest/lib "$VERSION/lib"
 
           cp /tmp/artifacts/quickevent.min.js /tmp/artifacts/quickevent-markers.css .
           cp /tmp/artifacts/lib/purify.min.js lib/
