@@ -1,49 +1,41 @@
-
-
 <div align="center">
+  <img src="QE.png" alt="QuickEvent" width="140" />
   <h1>⚡ QuickEvent</h1>
   <p><strong>فریم‌ورک فوق‌سبک و مدرن برای ساخت رابط‌های کاربری تعاملی (Reactive UI) بدون نوشتن حتی یک خط جاوااسکریپت.</strong></p>
-  
+
   <p>
-    <!-- -->
-    <a href="https://github.com/NexeLinstance/quickevent/releases">
-      <img src="https://img.shields.io/github/v/release/NexeLinstance/quickevent?label=version&color=blue" alt="Version" />
+    <a href="https://github.com/NexeLinstance/quickevent/tags">
+      <img src="https://img.shields.io/github/v/tag/NexeLinstance/quickevent?label=version&color=blue" alt="Version" />
     </a>
- <!-- -->
     <img src="https://img.shields.io/github/license/NexeLinstance/quickevent?color=purple" alt="License" />
-     <!-- -->
-    <!-- -->
-    <img src="https://img.shields.io/github/size/NexeLinstance/quickevent/quickevent.min.js?branch=cdn&label=size&color=green" alt="Size" />
-     <!-- -->
-    <!-- -->
+    <img src="https://img.shields.io/github/size/NexeLinstance/quickevent/dist/quickevent.min.js?branch=main&label=size&color=green" alt="Size" />
     <img src="https://img.shields.io/badge/python-Nexelpy-yellow.svg" alt="Nexelpy" />
   </p>
-  
-  <p>ساخته شده برای یکپارچگی کامل با <a href="https://nexelpy.net"> (نکسل پای)</a></p>
+
+  <p>ساخته شده برای یکپارچگی کامل با <a href="https://nexelpy.net">نکسل پای (Nexelpy)</a></p>
 </div>
 
 ---
 
 ## ✨ چرا QuickEvent؟
 
-**QuickEvent** پارادایم جدیدی برای توسعه‌ی فرانت‌اند است. به جای اینکه برای هر دکمه و فرم، کدهای طولانی جاوااسکریپت بنویسید و به دنبال `document.getElementById` بگردید، منطق برنامه را مستقیماً در اتریبیوت‌های HTML خود تعریف می‌کنید. 
+**QuickEvent** پارادایم جدیدی برای توسعهٔ فرانت‌اند است. به جای اینکه برای هر دکمه و فرم، کدهای طولانی جاوااسکریپت بنویسید و به دنبال `document.getElementById` بگردید، منطق برنامه را مستقیماً در اتریبیوت‌های HTML خود تعریف می‌کنید.
 
-- **🚀 بدون کدنویسی JS:** تمام تعاملات (کلیک، تغییر، اسکرول) با اتریبیوت‌های ساده HTML مدیریت می‌شوند.
-- **🪶  سبک:** حدود 60 کیلوبایت (بدون احتساب DOMPurify) - بدون نیاز به باندلر (Webpack/Vite) یا وابستگی‌های سنگین.
+- **🚀 بدون کدنویسی JS:** تمام تعاملات (کلیک، تغییر، اسکرول) با اتریبیوت‌های سادهٔ HTML مدیریت می‌شوند.
+- **🪶 سبک:** حدود ۹۰ کیلوبایت (بدون احتساب DOMPurify) — بدون نیاز به باندلر (Webpack/Vite) یا وابستگی‌های سنگین.
 - **🛡️ امنیت در اولویت:** استفاده از `DOMPurify` به صورت داخلی برای جلوگیری از حملات XSS.
-- **⚙️ معماری کامند-محور (Command-Based):** تمام عملیات به صورت یک لیست ساده و قابل ترکیب از کامندها انجام می‌شود.
+- **⚙️ معماری کامند-محور:** تمام عملیات به صورت یک لیست ساده و قابل ترکیب از کامندها انجام می‌شود.
 - **🎯 اسکوپینگ هوشمند:** مدیریت آسان کامپوننت‌های تکراری با متغیر `{scopingSelector}` (بدون تداخل با سایر بخش‌ها).
 
 ---
 
-## 🚀 شروع سریع (Quick Start)
+## 🚀 شروع سریع
 
 ### ۱. در HTML خالص
 کافیست اسکریپت QuickEvent را به صفحه اضافه کنید و منطق را در اتریبیوت `click` بنویسید:
 
 ```html
 <!-- بارگذاری فریم‌ورک -->
-<!-- Load the framework -->
 <script type="module" src="https://nexelinstance.github.io/quickevent/quickevent.min.js"></script>
 <link rel="stylesheet" href="https://nexelinstance.github.io/quickevent/quickevent-markers.css">
 
@@ -57,19 +49,26 @@
 اگر از فریم‌ورک پایتونی Nexelpy استفاده می‌کنید، یکپارچگی کامل با QuickEvent را تجربه کنید:
 
 ```python
-from nexelpy import AutoRegister, View
+from nexelpy import Nexelpy, Route, View
 
-@AutoRegister("/quickevent")
+app = Nexelpy(__file__)
+
+@Route("/quickevent")
 async def home():
     x = View(__file__, title="QuickEvent Demo")
-    
-    # Load QuickEvent in the head
+
+    # بارگذاری QuickEvent در head
     x.script(parent=x.headTag, type="module", props="defer", src="https://nexelinstance.github.io/quickevent/quickevent.min.js")
+    x.link(parent=x.headTag, rel="stylesheet", href="https://nexelinstance.github.io/quickevent/quickevent-markers.css")
+
     # استفاده از کامندها مستقیماً در کامپوننت‌های پایتون
     x.button("ثبت نام", click=["setText", "#status", "با موفقیت ثبت شد! ✅"])
     x.p(id="status", text="وضعیت: نامشخص")
-    
+
     return x.RESPONSE()
+
+if __name__ == "__main__":
+    app.run(host="127.0.0.1", port=8000)
 ```
 
 ---
@@ -82,10 +81,15 @@ async def home():
 ```html
 <button click='[
   ["getValue", "#age-input", "age"],
-  ["if", "{ age * 1 >= 18 }", [ ["setText", "#result", "شما بزرگسال هستید."],["addClass", "#result", "text-green"] ], 
-  ["setText", "#result", "شما زیر ۱۸ سال هستید."],
-  ["addClass", "#result", "text-red"] 
-  ]'>بررسی سن</button>
+  ["if", "{ age * 1 >= 18 }", [
+    ["setText", "#result", "شما بزرگسال هستید."],
+    ["addClass", "#result", "text-green"]
+  ]],
+  ["else", [
+    ["setText", "#result", "شما زیر ۱۸ سال هستید."],
+    ["addClass", "#result", "text-red"]
+  ]]
+]'>بررسی سن</button>
 ```
 
 ### ۲. دسترسی مستقیم به Window
@@ -97,7 +101,7 @@ async def home():
 </button>
 ```
 
-### ۳. اسکوپینگ (Scoping) - قابلیت ویژه
+### ۳. اسکوپینگ — قابلیت ویژه
 با اتریبیوت `data-scoping` کانتینر بسازید و با `{scopingSelector}` بدون نوشتن سلکتورهای طولانی، فقط روی همان بخش کنترل داشته باشید:
 ```html
 <div data-scoping="user-list">
@@ -118,61 +122,50 @@ async def home():
 | دسته‌بندی | کامندها | توضیح |
 |---|---|---|
 | **متن (Text)** | `setText`, `appendText`, `prependText`, `getText` | جایگذاری، افزودن و خواندن متن. |
-| **HTML** | `setHtml`, `appendHtml`, `prependHtml`, `getHtml` | تغییر محتوای HTML (با فیلتر امنیتی DOMPurify). |
+| **HTML** | `setHtml`, `appendHtml`, `prependHtml`, `getHtml`, `setHtmlTrust`, `appendHtmlTrust`, `prependHtmlTrust` | تغییر محتوای HTML (به‌صورت پیش‌فرض sanitize می‌شود؛ نسخه‌های `Trust` فیلتر را دور می‌زنند). |
+| **مقدار (Value)** | `setValue`, `getValue` | خواندن و نوشتن مقدار کنترل‌های فرم. |
 | **کلاس (Class)** | `addClass`, `removeClass`, `toggleClass`, `setClass` | مدیریت کلاس‌های CSS. |
 | **استایل (Style)** | `addStyle`, `removeStyle`, `toggleStyle`, `setStyle` | مدیریت استایل‌های inline. |
-| **اتریبیوت (Attr)** | `addAttr`, `removeAttr`, `getAttr` | مدیریت اتریبیوت‌های HTML. |
-| **منطق (Flow)** | `if`, `elif`, `else`, `for`, `wait`, `then` | کنترل جریان اجرا و شرط‌ها. |
-| **دیالوگ (Dialog)** | `showDialog`, `hideDialog`, `showModal`, `hideModal` | ساخت Popover و Modal. |
+| **اتریبیوت (Attr)** | `addAttr`, `setAttr`, `removeAttr`, `getAttr` | مدیریت اتریبیوت‌های HTML. |
+| **پراپرتی (Props)** | `addProps`, `setProps`, `removeProps`, `toggleProps` | مدیریت پراپرتی‌های بولی مثل `hidden`، `checked` و `disabled`. |
+| **JSON** | `setJson`, `getJson` | ذخیره و خواندن داده‌های ساختاریافته روی عناصر DOM. |
+| **متغیرها** | `var`, `list`, `dict` | ساخت متغیرهای موقت در ایونت. |
+| **DOM** | `getElement` | ذخیرهٔ عناصر DOM در یک متغیر برای دسترسی مستقیم. |
+| **منطق (Flow)** | `if`, `elif`, `else`, `for`, `wait`, `then`, `debounce` | کنترل جریان اجرا، حلقه‌ها، تأخیر و شرط‌ها. |
+| **ابزارها (Utilities)** | `log`, `redirect`, `reload`, `scrollTo`, `focus`, `blur`, `copyClipboard`, `pasteClipboard` | عملیات رایج مرورگر. |
+| **دیالوگ (Dialog)** | `showDialog`, `hideDialog` | ساخت Popover، منو و Tooltip. |
+| **مودال (Modal)** | `showModal`, `hideModal` | ساخت Modal در Top Layer با Backdrop. |
+| **کولپس (Collapse)** | `collapse`, `showCollapse`, `hideCollapse`, `toggleCollapse` | ساخت `<details>/<summary>` انیمیشنی و آکاردئون. |
+| **تایمر (Tick)** | `setTick`, `playTick`, `pauseTick`, `resetTick` | ساخت و کنترل تایمر شمارش معکوس/رو به جلو. |
 | **انیمیشن (Animate)** | `animate` | انیمیت کردن المان‌ها با Web Animations API. |
 | **شبکه (Ajax)** | `ajax`, `ajaxSuccess`, `ajaxError` | ارسال درخواست به سرور و مدیریت پاسخ. |
+| **کوکی (Cookie)** | `setCookie`, `getCookie`, `removeCookie` | مدیریت کوکی‌های مرورگر. |
+| **حافظه محلی (LocalStorage)** | `setLocalStorage`, `getLocalStorage`, `removeLocalStorage` | نگه‌داری داده بین بارگذاری‌های صفحه. |
 | **وب‌سوکت (WebSocket)** | `webSocket`, `socketOpen`, `socketMessage`, `socketError`, `socketClosed` | باز کردن ارتباط دوطرفه و مدیریت رویدادهای آن. |
-| **توابع (Func)** | `runFunc`, `createFunc`, `callFunc` | ساخت و فراخوانی توابع سفارشی. |
+| **توابع (Func)** | `createFunc`, `callFunc` | ساخت و فراخوانی ماکروهای سفارشی. (`runFunc` فعلاً غیرفعال است.) |
 
 ---
 
-## 🛡️ امنیت (Security)
+## 🛡️ امنیت
 
 امنیت در QuickEvent یک انتخاب نیست، بلکه یک پیش‌فرض است:
-- تمام محتوای HTML که با `setHtml` تزریق می‌شود، به طور خودکار توسط **DOMPurify** پاک‌سازی می‌شود.
-- کامندهایی مثل `addAttr` و `redirect` در برابر تزریق کدهای مخرب (مانند `javascript: `) کاملاً محافظت شده‌اند.
-- متغیرها در یک محیط ایزوله (Sandbox) ارزیابی می‌شوند و امکان دسترسی به `prototype` یا اجرای کدهای ناشناخته وجود ندارد.
+- تمام محتوای HTML که با `setHtml`، `appendHtml` و `prependHtml` تزریق می‌شود، به طور خودکار توسط **DOMPurify** پاک‌سازی می‌شود.
+- نسخه‌های `...Trust` (`setHtmlTrust`، `appendHtmlTrust` و `prependHtmlTrust`) فیلتر امنیتی را دور می‌زنند و فقط باید HTML معتبر و تولیدشده توسط سرور خودتان را دریافت کنند.
+- کامندهایی مثل `addAttr` و `redirect` در برابر تزریق کدهای مخرب (مانند `javascript:`) محافظت شده‌اند.
+- متغیرها در یک محیط ایزوله ارزیابی می‌شوند و امکان دسترسی به `prototype` یا اجرای کدهای ناشناخته وجود ندارد.
 
 ---
 
 ## 📖 مستندات کامل
 
-این فقط شروع ماجراست! برای یادگیری تمام قابلیت‌ها، توابع ریاضی، ساخت توابع سفارشی و نکات پیشرفته، به **[فایل مستندات (docs.md)](./docs.md)** مراجعه کنید.
+این فقط شروع ماجراست! برای یادگیری تمام کامندها، ایونت‌ها، Expressionها، وب‌سوکت، دیالوگ‌ها، مودال‌ها، تایمرها و الگوهای پیشرفته به این فایل‌ها مراجعه کنید:
 
-## 📦 دریافت نسخه‌ها
-برای مشاهده آخرین تغییرات و دریافت نسخه‌های پایدار (Stable)، به **[صفحه Releases](https://github.com/NexeLinstance/quickevent/releases)** مراجعه کنید.
+- **[مستندات کامل فارسی (fast-doc-persian.md)](./fast-doc-persian.md)**
+- **[مستندات کامل انگلیسی (fast-doc.md)](./fast-doc.md)**
+- **[راهنمای AI (QUICKEVENT_AI_GUIDE.md)](./QUICKEVENT_AI_GUIDE.md)**
+
+## 📦 نسخه‌ها
+برای مشاهده آخرین تغییرات و نسخه‌های پایدار به **[صفحهٔ تگ‌ها](https://github.com/NexeLinstance/quickevent/tags)** مراجعه کنید.
 
 ## 📄 لایسنس
 این پروژه تحت لایسنس [MIT](LICENSE) منتشر شده است.
-
-
-
-
-
-
-
-
-
-
-
-
-1. **`{window.property}`** (دسترسی مستقیم به ویندو)
-2. **`{scopingSelector}`** (اسکوپینگ هوشمند)
-3. **`getElement`** (دسترسی مستقیم به المان DOM)
-4. **`setAttr`** (جایگزینی کامل مقدار اتریبیوت)
-5. **`setProps`** (جایگزینی کامل پراپ‌ها)
-6. **`blur`** (برداشتن فوکوس از المان)
-7. **`debounce`** (تاخیر در اجرای ایونت تا توقف کاربر)
-8. **`setJson` و `getJson`** (مدیریت داده‌های JSON)
-9. **قابلیت جدید `for`** (پشتیبانی از Expression در بدنه)
-10. **`scrollTo` با پارامتر `parent`** (اسکرول درون یک کانتینر خاص)
-11. **`copyClipboard` با پارامتر اختیاری `value`** (کپی از المان یا یک مقدار ثابت)
-12. **`showDialog` / `showModal`** (تغییرات اساسی در Top Layer و بک‌دراپ)
-
----
-

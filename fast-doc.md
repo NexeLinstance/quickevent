@@ -39,7 +39,7 @@ Each command in QuickEvent is a **list (array)** where index zero is the command
 #### Nexelpy (Python)
 ```python
 x.script(parent=x.headTag, type="module", props="defer", src="https://nexelinstance.github.io/quickevent/quickevent.min.js")
-x.link(parent=x.HEAD_tag, rel="stylesheet", href="https://nexelinstance.github.io/quickevent/quickevent-markers.css")
+x.link(parent=x.headTag, rel="stylesheet", href="https://nexelinstance.github.io/quickevent/quickevent-markers.css")
 ```
 
 
@@ -74,9 +74,9 @@ To use and activate any of them, create an attribute with the same event name.
 **Nexelpy Example:**
 
 ```python
-from nexelpy import AutoRegister, View
+from nexelpy import Route, View
 
-@AutoRegister("/quickevent")
+@Route("/quickevent")
 async def home():
     x = View(__file__, title="QuickEvent Demo")
 
@@ -290,6 +290,21 @@ click = ["setHtmlTrust", "#el1", "{response}", 0]        # Injects raw HTML with
 ["setValue", "#selector", "value", "delay"]
 ```
 
+### setValue
+
+```python
+["setValue", "#selector", "value", "delay"]
+```
+
+Sets the element's `value` property (not its `value` attribute). This is the right command for `<input>`, `<textarea>`, `<select>`, and similar form controls. The optional `delay` is in milliseconds. `null`/`undefined` values are written as an empty string.
+
+🧾 **Example:**
+
+```python
+click=["setValue", "#input1", "alex", 0]
+click=["setValue", "#el3", ["getValue", "#input2"], 0]
+```
+
 ### getValue — Unified Getter Pattern
 
 ```python
@@ -432,6 +447,8 @@ Uses the Web Animation API and JavaScript's animate method to animate the elemen
 ["setAttr", "#selector", "Attribute key", "Attribute value", "delay"]
 ["removeAttr", "#selector", "Attribute key", "delay"]
 ["getAttr", "#selector", "Attribute key"]
+["getAttr", "#selector", "Attribute key", "alias"]
+["getAttr", "#selector", "Attribute key", "expression"]
 ["getAttr", "#selector", ["Attribute key", "alias"]]
 ["getAttr", "#selector", ["Attribute key", "alias"], "expression"]
 ```
@@ -651,6 +668,7 @@ click=[
 ["reload"]
 ["scrollTo", "target", "parent_selector"]
 ["focus", "selector"]
+["blur", "selector"]
 ["copyClipboard", "selector", "value"]
 ["pasteClipboard", "selector"] 
 ```
@@ -660,6 +678,7 @@ click=[
 - `log` writes through `logger.debug`, so it is only visible when dev mode is on and the log level is `debug`.
 - `redirect` accepts only `http:`/`https:` URLs; `javascript:`, `data:`, and `vbscript:` are blocked.
 - `reload` takes no arguments. `scrollTo` uses smooth scrolling; a numeric target is treated as a vertical pixel offset.
+- `focus` and `blur` move focus to or away from the matched element.
 - `copyClipboard` and `pasteClipboard` are blocking and require a secure context (HTTPS or localhost) plus browser clipboard permission. `copyClipboard` reads `.value` from the element when it exists, otherwise `.textContent`.
 
 🔘 `wait`: <br>
@@ -802,8 +821,8 @@ click=[
 
 ```python
 #server side
-from nexelpy import RestApi,AutoRegister
-@AutoRegister("/restapi")
+from nexelpy import RestApi, Route
+@Route("/restapi")
 async def rest():
     x = RestApi(__file__)
     x.RESPONSE_json(name="Quick Event")
@@ -819,8 +838,8 @@ click=[
 
 ```python
 #server side
-from nexelpy import AutoRegister, Vapi
-@AutoRegister("/vapi","GET")
+from nexelpy import Route, Vapi
+@Route("/vapi", methods=["GET"])
 async def vapi():
     x = Vapi(__file__)
     x.p(id="message", text="hello Vapi")
@@ -910,8 +929,8 @@ click=[
 
 ```python
 #server side
-from nexelpy import AutoRegister, Vapi
-@AutoRegister("/vapi")
+from nexelpy import Route, Vapi
+@Route("/vapi")
 async def vapi():
     x = Vapi(__file__)
     getid = await x.REQUEST.args("id")

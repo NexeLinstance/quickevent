@@ -39,7 +39,7 @@ setText(selector, text)
 #### Nexelpy (Python)
 ```python
 x.script(parent=x.headTag, type="module", props="defer", src="https://nexelinstance.github.io/quickevent/quickevent.min.js")
-x.link(parent=x.HEAD_tag, rel="stylesheet", href="https://nexelinstance.github.io/quickevent/quickevent-markers.css")
+x.link(parent=x.headTag, rel="stylesheet", href="https://nexelinstance.github.io/quickevent/quickevent-markers.css")
 ```
 
 
@@ -75,9 +75,9 @@ x.link(parent=x.HEAD_tag, rel="stylesheet", href="https://nexelinstance.github.i
 **مثال nexelpy:**
 
 ```python
-from nexelpy import AutoRegister, View
+from nexelpy import Route, View
 
-@AutoRegister("/quickevent")
+@Route("/quickevent")
 async def home():
     x = View(__file__, title="QuickEvent Demo")
 
@@ -291,6 +291,21 @@ click = ["setHtmlTrust", "#el1", "{response}", 0]        # Injects raw HTML with
 ["setValue", "#selector", "value", "delay"]
 ```
 
+### setValue
+
+```python
+["setValue", "#selector", "value", "delay"]
+```
+
+پراپرتی `value` المنت را تغییر می‌دهد (نه اتریبیوت `value`). برای `<input>`، `<textarea>`، `<select>` و کنترل‌های فرم مناسب است. مقدار `delay` اختیاری و بر حسب میلی‌ثانیه است. مقدار `null` یا `undefined` به رشتهٔ خالی تبدیل می‌شود.
+
+🧾 **مثال:**
+
+```python
+click=["setValue", "#input1", "alex", 0]
+click=["setValue", "#el3", ["getValue", "#input2"], 0]
+```
+
 ### getValue — الگوی یکپارچهٔ Getter
 
 ```python
@@ -383,6 +398,8 @@ click=["addStyle", "#el1", "color:red;margin:8px;", 0]
 ["setAttr", "#selector", "Attribute key", "Attribute value", "delay"]
 ["removeAttr", "#selector", "Attribute key", "delay"]
 ["getAttr", "#selector", "Attribute key"]
+["getAttr", "#selector", "Attribute key", "alias"]
+["getAttr", "#selector", "Attribute key", "expression"]
 ["getAttr", "#selector", ["Attribute key", "alias"]]
 ["getAttr", "#selector", ["Attribute key", "alias"], "expression"]
 ```
@@ -649,6 +666,7 @@ click=[
 ["reload"]
 ["scrollTo", "target", "parent_selector"]
 ["focus", "selector"]
+["blur", "selector"]
 ["copyClipboard", "selector", "value"]
 ["pasteClipboard", "selector"] 
 ```
@@ -658,6 +676,7 @@ click=[
 - `log` از `logger.debug` استفاده می‌کند، پس فقط وقتی حالت توسعه فعال و سطح لاگ `debug` باشد دیده می‌شود.
 - `redirect` فقط URLهای `http:`/`https:` را می‌پذیرد؛ `javascript:`، `data:` و `vbscript:` مسدودند.
 - `reload` آرگومان ندارد. `scrollTo` اسکرول نرم انجام می‌دهد؛ هدف عددی به‌عنوان آفست عمودی پیکسلی در نظر گرفته می‌شود.
+- `focus` و `blur` فوکوس را روی المنت می‌برند یا از آن برمی‌دارند.
 - `copyClipboard` و `pasteClipboard` blocking هستند و به context امن (HTTPS یا localhost) و مجوز کلیپ‌بورد مرورگر نیاز دارند. `copyClipboard` اگر `.value` داشته باشد از آن و وگرنه از `.textContent` می‌خواند.
 
 🔘 `wait`: <br>
@@ -800,8 +819,8 @@ click=[
 
 ```python
 #server side
-from nexelpy import RestApi,AutoRegister
-@AutoRegister("/restapi")
+from nexelpy import RestApi, Route
+@Route("/restapi")
 async def rest():
     x = RestApi(__file__)
     x.RESPONSE_json(name="Quick Event")
@@ -817,8 +836,8 @@ click=[
 
 ```python
 #server side
-from nexelpy import AutoRegister, Vapi
-@AutoRegister("/vapi","GET")
+from nexelpy import Route, Vapi
+@Route("/vapi", methods=["GET"])
 async def vapi():
     x = Vapi(__file__)
     x.p(id="message", text="hello Vapi")
@@ -908,8 +927,8 @@ click=[
 
 ```python
 #server side
-from nexelpy import AutoRegister, Vapi
-@AutoRegister("/vapi")
+from nexelpy import Route, Vapi
+@Route("/vapi")
 async def vapi():
     x = Vapi(__file__)
     getid = await x.REQUEST.args("id")
