@@ -20,10 +20,11 @@ class FakeDialog {
 }
 
 async function withBrowser(fn) {
-  const names = ['HTMLDialogElement', 'window', 'document', 'getComputedStyle'];
+  const names = ['HTMLDialogElement', 'Element', 'window', 'document', 'getComputedStyle'];
   const old = Object.fromEntries(names.map(name => [name, { own: Object.hasOwn(globalThis, name), value: globalThis[name] }]));
   globalThis.HTMLDialogElement = FakeDialog;
-  globalThis.window = { location: { href: 'https://app.test/', origin: 'https://app.test', protocol: 'https:' }, innerWidth: 800, innerHeight: 600, getComputedStyle: () => ({ opacity: '1' }), addEventListener() {}, removeEventListener() {} };
+  globalThis.Element = class Element {};
+  globalThis.window = { location: { href: 'https://app.test/', origin: 'https://app.test', protocol: 'https:' }, innerWidth: 800, innerHeight: 600, scrollX: 0, scrollY: 0, scrollTo() {}, getComputedStyle: () => ({ opacity: '1' }), addEventListener() {}, removeEventListener() {} };
   globalThis.getComputedStyle = () => ({ opacity: '1' });
   globalThis.document = { cookie: '', documentElement: { scrollWidth: 800, scrollHeight: 600 }, querySelector: () => null, querySelectorAll: () => [], createElement: () => ({}) };
   try { await fn(); } finally { for (const [name, value] of Object.entries(old)) value.own ? globalThis[name] = value.value : delete globalThis[name]; }
@@ -96,12 +97,12 @@ test('showDialog safely ignores missing, non-dialog and already-showing targets'
 
 test('showDialog preserves configured delay through open and close transitions', async () => withBrowser(async () => {
   const dialog = new FakeDialog(); const ctx = contextWith(dialog);
-  showDialog.run(ctx, [['#dialog', 'center-center'], ['viewport', 'center-center'], 17, 40]);
+  showDialog.run(ctx, [['#dialog', 'center-center', 0, 0, false], ['viewport', 'center-center'], 17, 40]);
   assert.equal(dialog.__currentAnimation.options.delay, 17);
   assert.equal(dialog.__currentAnimation.options.duration, 40);
   dialog.__currentAnimation.onfinish();
 
-  showDialog.run(ctx, [['#dialog', 'center-center'], ['viewport', 'center-center'], 23, 60]);
+  showDialog.run(ctx, [['#dialog', 'center-center', 0, 0, false], ['viewport', 'center-center'], 23, 60]);
   assert.equal(dialog.__currentAnimation.options.delay, 0);
   assert.equal(dialog.__currentAnimation.options.duration, 150);
   dialog.__currentAnimation.onfinish();
@@ -137,4 +138,45 @@ test('showDialog auto-hide keeps inside clicks and closes on outside pointer eve
     assert.equal(dialog.__autoHideListener, undefined);
     assert.equal(registered.length, 0);
   } finally { window.addEventListener = add; window.removeEventListener = remove; }
+}));
+
+test('showDialog applies defaults when only the dialog selector is given', async () => withBrowser(async () => {
+  const dialog = new FakeDialog(); const ctx = contextWith(dialog);
+  const anchor = new globalThis.Element();
+  anchor.getBoundingClientRect = () => ({ left: 700, top: 300, width: 80, height: 30 });
+  ctx.element = anchor;
+
+  showDialog.run(ctx, [['#dialog']]);
+  await new Promise(resolve => setTimeout(resolve, 15));
+
+  assert.equal(dialog.open, true);
+  assert.equal(dialog.__currentAnimation.options.delay, 0);
+  assert.equal(dialog.__currentAnimation.options.duration, 500);
+  assert.equal(typeof dialog.__autoHideListener, 'function');
+  assert.match(dialog.style.transform, /596px/);
+  assert.match(dialog.style.transform, /290px/);
+}));
+
+test('showDialog flips to the opposite side when it would overflow the viewport', async () => withBrowser(async () => {
+  const dialog = new FakeDialog(); const ctx = contextWith(dialog);
+  const anchor = new globalThis.Element();
+  anchor.getBoundingClientRect = () => ({ left: 720, top: 560, width: 60, height: 30 });
+  ctx.element = anchor;
+
+  showDialog.run(ctx, [['#dialog', 'start-start', 4, 0, false], [anchor, 'center-end']]);
+
+  assert.match(dialog.style.transform, /646px/);
+  assert.match(dialog.style.transform, /510px/);
+}));
+
+test('showDialog keeps the primary side when there is enough room', async () => withBrowser(async () => {
+  const dialog = new FakeDialog(); const ctx = contextWith(dialog);
+  const anchor = new globalThis.Element();
+  anchor.getBoundingClientRect = () => ({ left: 100, top: 100, width: 50, height: 20 });
+  ctx.element = anchor;
+
+  showDialog.run(ctx, [['#dialog', 'start-center', 4, 0, false], [anchor, 'end-center']]);
+
+  assert.match(dialog.style.transform, /154px/);
+  assert.match(dialog.style.transform, /85px/);
 }));

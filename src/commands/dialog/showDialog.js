@@ -2,6 +2,7 @@
 import { diag, formatElement } from '../../core/diagnose.js';
 import { setDialogState, getDialogState, runDialogFade, fadeOutDialog, unbindDialogAutoHide } from './dialogHelper.js';
 import { prepareHoverOpen } from './hoverMenuHelper.js';
+import { applyEdgeFlip } from './dialogFlip.js';
 import hideDialog from './hideDialog.js';
 
 // ------------------------
@@ -64,13 +65,17 @@ function positionDialog(dialog, dialogConfig, anchorConfig) {
   
   const map = { start: 0, center: 0.5, end: 1, top: 0, bottom: 1 };
   
-  const x = anchorRect.left + (anchorRect.width * map[aPosX]) - (dialog.offsetWidth * map[dPosX]);
-  const y = anchorRect.top + (anchorRect.height * map[aPosY]) - (dialog.offsetHeight * map[dPosY]);
-
   const offX = typeof offsetX === 'number' ? offsetX : parseFloat(offsetX || 0);
   const offY = typeof offsetY === 'number' ? offsetY : parseFloat(offsetY || 0);
 
-  dialog.style.transform = `translate(calc(${x + offX}px), calc(${y + offY}px))`;
+  const x = anchorRect.left + (anchorRect.width * map[aPosX]) - (dialog.offsetWidth * map[dPosX]) + offX;
+  const y = anchorRect.top + (anchorRect.height * map[aPosY]) - (dialog.offsetHeight * map[dPosY]) + offY;
+
+  const adjusted = applyEdgeFlip(dialog, dialogConfig, anchorConfig, {
+    x, y, offX, offY, anchorRect, map,
+  });
+
+  dialog.style.transform = `translate(calc(${adjusted.x}px), calc(${adjusted.y}px))`;
 }
 
 // ------------------------
@@ -186,21 +191,41 @@ export default {
   name: 'showDialog',
   kind: 'effect',
   capabilities: ['dom.dialog'],
-  schema: ['array', 'array', 'number', 'number'],
+  schema: ['array', 'array?', 'number?', 'number?'],
 
   // ------------------------
   // run
   // ------------------------
-  run(ctx, [dialogConfig, anchorConfig, _delay = 0, duration]) {
-    prepareHoverOpen(ctx, dialogConfig, duration, hideDialog);
+  run(ctx, [dialogConfig, anchorConfig, _delay, duration]) {
+    const selector = dialogConfig?.[0];
+    if (!selector) {
+      diag('error', 'showDialog', 'missing dialog selector');
+      return;
+    }
 
-    const dialog = ctx.dom.query(dialogConfig[0])[0];
+    const dialogCfg = [
+      selector,
+      dialogConfig[1] ?? 'start-center',
+      dialogConfig[2] ?? 4,
+      dialogConfig[3] ?? 0,
+      dialogConfig[4] ?? true,
+    ];
+    const anchorCfg = [
+      anchorConfig?.[0] ?? ctx.element ?? 'viewport',
+      anchorConfig?.[1] ?? 'end-center',
+    ];
+    const delay = _delay ?? 0;
+    const dur = duration ?? 500;
+
+    prepareHoverOpen(ctx, dialogCfg, dur, hideDialog);
+
+    const dialog = ctx.dom.query(dialogCfg[0])[0];
 
     // ------------------------
     // Guard: no element
     // ------------------------
     if (!dialog) {
-      diag('error', 'showDialog', `no element matched "${dialogConfig[0]}"`);
+      diag('error', 'showDialog', `no element matched "${dialogCfg[0]}"`);
       return;
     }
 
@@ -208,7 +233,7 @@ export default {
     // Guard: not a <dialog>
     // ------------------------
     if (!(dialog instanceof HTMLDialogElement)) {
-      diag('warn', 'showDialog', `"${dialogConfig[0]}" is not a <dialog> element`, {
+      diag('warn', 'showDialog', `"${dialogCfg[0]}" is not a <dialog> element`, {
         element: formatElement(dialog),
       });
       return;
@@ -216,8 +241,8 @@ export default {
 
     const currentState = getDialogState(dialog);
     diag('debug', 'showDialog', `${formatElement(dialog)} state=${currentState}`, {
-      position: dialogConfig[1],
-      autoHide: dialogConfig[4],
+      position: dialogCfg[1],
+      autoHide: dialogCfg[4],
     });
 
     // Already visible: don't re-run (no fade-out + fade-in churn on re-hover).
@@ -226,14 +251,14 @@ export default {
       return;
     }
 
-    const autoHide = dialogConfig[4];
+    const autoHide = dialogCfg[4];
 
     if (dialog.open) {
       fadeOutDialog(dialog, 150, () => {
-        showDialog(dialog, dialogConfig, anchorConfig, autoHide, duration, true, _delay);
+        showDialog(dialog, dialogCfg, anchorCfg, autoHide, dur, true, delay);
       }, { delay: 0, easing: 'ease-out', fill: 'forwards' });
     } else {
-      showDialog(dialog, dialogConfig, anchorConfig, autoHide, duration, true, _delay);
+      showDialog(dialog, dialogCfg, anchorCfg, autoHide, dur, true, delay);
     }
   },
 };

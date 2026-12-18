@@ -370,6 +370,8 @@ startsWith, endsWith, indexOf, split
 ```
 
 - موقعیت‌ها: `start|center|end` برای X و `top|center|bottom` برای Y؛ مثل `start-top` یا `center-center`.
+- پیش‌فرض‌ها: `["showDialog", ["#dialog"]]` معادل `["showDialog", ["#dialog", "start-center", 4, 0, True], ["this", "end-center"], 0, 500]` است.
+- اگر دیالوگ از لبهٔ viewport بیرون بزند، در همان محور قرینه می‌شود (`start ↔ end`، `top ↔ bottom`) و offset آن محور هم قرینه می‌شود؛ در نهایت با حاشیهٔ ۸ پیکسل داخل viewport clamp می‌شود.
 - `autoHide=True` با کلیک بیرون دیالوگ آن را می‌بندد؛ Escape را خودکار مدیریت نمی‌کند.
 - `viewport` و `body` به‌عنوان anchor ویژه پشتیبانی می‌شوند.
 - `showDialog` از `dialog.show()` غیرمودال استفاده می‌کند؛ backdrop و Top Layer ندارد.
@@ -503,7 +505,7 @@ x.button("Start", click=["playTick", "#timer", "01:00", "--"])
 
 ```python
 "{chat.send('hello')}"
-"{chat.send('{\"text\":\"hello\"}')}"
+"""{chat.send('{"text":"hello"}')}"""
 "{chat.close()}"
 "{chat.readyState}"
 ```

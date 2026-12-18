@@ -1061,7 +1061,7 @@ Because the connection is available globally under the name `chat`, you can call
 To send JSON, pass the JSON text as a string:
 
 ```python
-"{chat.send('{\"text\":\"hello\"}')}"
+"""{chat.send('{"text":"hello"}')}"""
 ```
 
 Close the connection:
@@ -1443,6 +1443,16 @@ Dialog list structure:
 ```python
 ["showDialog", ["#dialog-tag", "start-top", 8, 8, True], ["#anchor", "end-bottom"], 0, 500]
 ```
+
+💡 **Defaults:** only the dialog selector is required. Missing values fall back to:
+
+```python
+["showDialog", ["#dialog-tag", "start-center", 4, 0, True], ["this", "end-center"], 0, 500]
+```
+
+So `["showDialog", ["#dialog-tag"]]` works as well.
+
+💡 **Edge flipping:** if the dialog would overflow the viewport, it flips to the opposite side on that axis (`start ↔ end`, `top ↔ bottom`) and the offset on that axis is mirrored. If it still does not fit, it is clamped inside the viewport with an 8px margin. `viewport` anchors are only clamped; `body` anchors are not clamped because they use document coordinates.
 
 💡 Offset values are parsed with `parseFloat`, so they are always pixels. A value like `"1rem"` becomes `1` pixel, not one rem.
 

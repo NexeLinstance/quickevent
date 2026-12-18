@@ -1061,7 +1061,7 @@ window.QE.sockets.chat   // همان اتصال در رجیستری QuickEvent
 اگر بخواهید JSON بفرستید، متن JSON را به‌صورت رشته بدهید:
 
 ```python
-"{chat.send('{\"text\":\"hello\"}')}"
+"""{chat.send('{"text":"hello"}')}"""
 ```
 
 بستن اتصال:
@@ -1440,6 +1440,16 @@ tick=[
 ```python
 ["showDialog", ["#dialog-tag", "start-top", 8, 8, True], ["#anchor", "end-bottom"], 0, 500]
 ```
+
+💡 **پیش‌فرض‌ها:** فقط سلکتور dialog اجباری است. مقادیر جاافتاده به این شکل پر می‌شوند:
+
+```python
+["showDialog", ["#dialog-tag", "start-center", 4, 0, True], ["this", "end-center"], 0, 500]
+```
+
+پس `["showDialog", ["#dialog-tag"]]` هم کار می‌کند.
+
+💡 **قرینه‌شدن در لبه‌ها:** اگر dialog از viewport بیرون بزند، در همان محور به سمت مقابل قرینه می‌شود (`start ↔ end`، `top ↔ bottom`) و offset آن محور هم قرینه می‌شود. اگر باز هم جا نشد، با حاشیهٔ ۸ پیکسل داخل viewport clamp می‌شود. برای anchorهای `viewport` فقط clamp انجام می‌شود؛ برای `body` چون مختصات سندی دارد، clamp اعمال نمی‌شود.
 
 💡 مقادیر offset با `parseFloat` خوانده می‌شوند، پس همیشه پیکسل هستند. مقداری مثل `"1rem"` به‌صورت `1` پیکسل تفسیر می‌شود، نه یک rem.
 
