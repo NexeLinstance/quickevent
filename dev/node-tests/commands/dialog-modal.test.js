@@ -180,3 +180,15 @@ test('showDialog keeps the primary side when there is enough room', async () => 
   assert.match(dialog.style.transform, /154px/);
   assert.match(dialog.style.transform, /85px/);
 }));
+
+test('showDialog flips a left-side placement to the right without overlapping the anchor', async () => withBrowser(async () => {
+  const dialog = new FakeDialog(); const ctx = contextWith(dialog);
+  const anchor = new globalThis.Element();
+  anchor.getBoundingClientRect = () => ({ left: 100, top: 100, width: 50, height: 20 });
+  ctx.element = anchor;
+
+  showDialog.run(ctx, [['#dialog', 'end-center', 4, 0, false], [anchor, 'start-center']]);
+
+  assert.match(dialog.style.transform, /154px/);
+  assert.match(dialog.style.transform, /85px/);
+}));

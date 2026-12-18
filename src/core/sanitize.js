@@ -1,4 +1,6 @@
 // src/core/sanitize.js
+import { logger } from './logger.js';
+
 let purifier = null;
 
 const PURIFY_CONFIG = {
@@ -15,7 +17,7 @@ const purifyPromise = (async () => {
   try {
     const mod = await import(new URL('./lib/purify.min.js', import.meta.url).href);
     purifier = mod.default || window.DOMPurify;
-    console.log('[QE] DOMPurify loaded and ready.');
+    logger.ready().then(() => logger.debug('DOMPurify loaded and ready.'));
     return purifier;
   } catch (err) {
     console.error('[QE] Failed to load DOMPurify:', err);

@@ -20,6 +20,10 @@ function flipAxis(dialogPos, anchorPos) {
   return [OPPOSITE[dialogPos] ?? dialogPos, OPPOSITE[anchorPos] ?? anchorPos];
 }
 
+function offsetSign(dialogPos, anchorPos, map) {
+  return (map[dialogPos] ?? 0.5) > (map[anchorPos] ?? 0.5) ? -1 : 1;
+}
+
 function clampToViewport(dialog, x, y) {
   const maxX = Math.max(EDGE_MARGIN, window.innerWidth - dialog.offsetWidth - EDGE_MARGIN);
   const maxY = Math.max(EDGE_MARGIN, window.innerHeight - dialog.offsetHeight - EDGE_MARGIN);
@@ -51,7 +55,7 @@ export function applyEdgeFlip(dialog, dialogConfig, anchorConfig, { x, y, offX, 
 
   const [flippedDX, flippedAX] = flipAxis(dPosX, aPosX);
   const flippedX = anchorRect.left + (anchorRect.width * map[flippedAX])
-    - (dialogWidth * map[flippedDX]) - offX;
+    - (dialogWidth * map[flippedDX]) + (offX * offsetSign(flippedDX, flippedAX, map));
   if (overflowAmount(flippedX, dialogWidth, viewportWidth, EDGE_MARGIN)
     < overflowAmount(finalX, dialogWidth, viewportWidth, EDGE_MARGIN)) {
     finalX = flippedX;
@@ -59,7 +63,7 @@ export function applyEdgeFlip(dialog, dialogConfig, anchorConfig, { x, y, offX, 
 
   const [flippedDY, flippedAY] = flipAxis(dPosY, aPosY);
   const flippedY = anchorRect.top + (anchorRect.height * map[flippedAY])
-    - (dialogHeight * map[flippedDY]) - offY;
+    - (dialogHeight * map[flippedDY]) + (offY * offsetSign(flippedDY, flippedAY, map));
   if (overflowAmount(flippedY, dialogHeight, viewportHeight, EDGE_MARGIN)
     < overflowAmount(finalY, dialogHeight, viewportHeight, EDGE_MARGIN)) {
     finalY = flippedY;

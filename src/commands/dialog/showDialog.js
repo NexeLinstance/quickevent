@@ -51,6 +51,10 @@ function getAnchorRect(anchor) {
   return { top: 0, left: 0, width: 0, height: 0 };
 }
 
+function offsetSign(dialogPos, anchorPos, map) {
+  return (map[dialogPos] ?? 0.5) > (map[anchorPos] ?? 0.5) ? -1 : 1;
+}
+
 // ------------------------
 // Position dialog
 // ------------------------
@@ -68,8 +72,10 @@ function positionDialog(dialog, dialogConfig, anchorConfig) {
   const offX = typeof offsetX === 'number' ? offsetX : parseFloat(offsetX || 0);
   const offY = typeof offsetY === 'number' ? offsetY : parseFloat(offsetY || 0);
 
-  const x = anchorRect.left + (anchorRect.width * map[aPosX]) - (dialog.offsetWidth * map[dPosX]) + offX;
-  const y = anchorRect.top + (anchorRect.height * map[aPosY]) - (dialog.offsetHeight * map[dPosY]) + offY;
+  const x = anchorRect.left + (anchorRect.width * map[aPosX])
+    - (dialog.offsetWidth * map[dPosX]) + (offX * offsetSign(dPosX, aPosX, map));
+  const y = anchorRect.top + (anchorRect.height * map[aPosY])
+    - (dialog.offsetHeight * map[dPosY]) + (offY * offsetSign(dPosY, aPosY, map));
 
   const adjusted = applyEdgeFlip(dialog, dialogConfig, anchorConfig, {
     x, y, offX, offY, anchorRect, map,
