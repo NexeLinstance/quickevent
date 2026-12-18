@@ -391,6 +391,35 @@ click=["addStyle", "#el1", "color:red;margin:8px;", 0]
 
 ---
 
+## اسپینر (Spinner)
+
+```python
+["showSpiner", "target", "ring", "1rem", "red", 0]
+["hideSpiner", "target", 0]
+```
+
+`showSpiner` یک اسپینر وسط‌چین داخل `target` می‌سازد بدون اینکه چیدمان صفحه را تغییر دهد: از یک لایهٔ absolute با `pointer-events: none` استفاده می‌کند و حلقه با Web Animations API انیمیت می‌شود.
+
+➕ **ایندکس 0:** نام کامند<br>
+➕ **ایندکس 1:** سلکتور target، یک المان (مثلاً `"this"`)، یا `"viewport"` برای نمایش وسط صفحه به‌صورت fixed<br>
+➕ **ایندکس 2:** نام پریست؛ فعلاً فقط `"ring"` موجود است (پیش‌فرض: `"ring"`)<br>
+➕ **ایندکس 3:** اندازهٔ اسپینر با هر واحد CSS مثل `"1rem"` یا `"24px"` (پیش‌فرض: `"1rem"`)<br>
+➕ **ایندکس 4:** رنگ اسپینر با هر رنگ CSS مثل `"red"`، `"#fff"` یا `"rgb(0 0 0)"`؛ اگر داده نشود، رنگ از target ارث‌بری می‌شود<br>
+➕ **ایندکس 5:** تأخیر اجرای کامند به میلی‌ثانیه (پیش‌فرض: `0`)
+
+`hideSpiner` اسپینر را از target (یا از `"viewport"`) حذف می‌کند. آرگومان دوم اختیاری آن تأخیر به میلی‌ثانیه است.
+
+```python
+["showSpiner", "#box"]
+["showSpiner", "#box", "ring", "2rem", "#0ea5e9", 100]
+["showSpiner", "viewport", "ring", "3rem", "white"]
+["hideSpiner", "#box"]
+```
+
+💡 همهٔ استایل‌های اسپینر در یک تگ `<style>` تزریق می‌شوند و از inline style استفاده نمی‌شود. اگر target دارای `position: static` باشد، هنگام نمایش یک کلاس CSS برای context شدن به آن اضافه می‌شود و بعد از hide برگردانده می‌شود.
+
+---
+
 ## Attribute Commands
 
 ```python

@@ -24,6 +24,7 @@ import varCmd from './var/index.js';
 import createFunc from './func/createFunc.js';
 import callFunc from './func/callFunc.js';
 import webSocket from './websocket/index.js';
+import spinner from './spinner/index.js';
 
 const allCommands = [
   ...text,
@@ -50,6 +51,7 @@ const allCommands = [
   ...storage,
   ...varCmd,
   ...webSocket,
+  ...spinner,
 ];
 
 

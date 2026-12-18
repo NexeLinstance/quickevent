@@ -379,6 +379,20 @@ startsWith, endsWith, indexOf, split
 - برای زیرمنوی hover از اتریبیوت `submenu` و `submenu-delay` استفاده کنید.
 - آرگومان delay در `hideDialog` فعلاً نادیده گرفته می‌شود.
 
+### اسپینر (Spinner)
+
+```python
+["showSpiner", target, preset?, size?, color?, delay?]
+["hideSpiner", target, delay?]
+```
+
+- `target`: سلکتور، المان (مثل `"this"`) یا `"viewport"`.
+- `preset`: فعلاً فقط `"ring"` (پیش‌فرض `"ring"`).
+- `size`: هر طول CSS مثل `"1rem"` یا `"24px"` (پیش‌فرض `"1rem"`).
+- `color`: هر رنگ CSS مثل `"red"` یا `"#fff"`؛ اگر ندهی از `currentColor` ارث می‌برد.
+- `delay`: تأخیر اجرا به میلی‌ثانیه.
+- اسپینر با لایهٔ absolute وسط target قرار می‌گیرد و با WAAPI می‌چرخد؛ هیچ inline style استفاده نمی‌شود.
+
 ### مودال (Modal)
 
 ```python

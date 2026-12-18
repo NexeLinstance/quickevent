@@ -440,6 +440,35 @@ Uses the Web Animation API and JavaScript's animate method to animate the elemen
 
 ---
 
+## Spinner
+
+```python
+["showSpiner", "target", "ring", "1rem", "red", 0]
+["hideSpiner", "target", 0]
+```
+
+`showSpiner` creates a centered spinner inside `target` without changing the page layout: it uses an absolutely positioned layer with `pointer-events: none`, and the ring is animated with the Web Animations API.
+
+➕ **Index 0:** Command name<br>
+➕ **Index 1:** Target selector, an element (for example `"this"`), or `"viewport"` for a fixed overlay centered on the screen<br>
+➕ **Index 2:** Preset name; currently only `"ring"` is available (default: `"ring"`)<br>
+➕ **Index 3:** Spinner size in any CSS length such as `"1rem"` or `"24px"` (default: `"1rem"`)<br>
+➕ **Index 4:** Spinner color in any CSS color such as `"red"`, `"#fff"`, or `"rgb(0 0 0)"`; if omitted, the spinner inherits `currentColor` from the target<br>
+➕ **Index 5:** Delay before running the command in milliseconds (default: `0`)
+
+`hideSpiner` removes the spinner from the target (or from `"viewport"`). Its optional second argument is a delay in milliseconds.
+
+```python
+["showSpiner", "#box"]
+["showSpiner", "#box", "ring", "2rem", "#0ea5e9", 100]
+["showSpiner", "viewport", "ring", "3rem", "white"]
+["hideSpiner", "#box"]
+```
+
+💡 All spinner styles are written to an injected `<style>` element; no inline styles are used. If the target has `position: static`, a CSS class makes it a positioning context while the spinner is visible and restores it on hide.
+
+---
+
 ## Attribute Commands
 
 ```python
