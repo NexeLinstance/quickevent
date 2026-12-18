@@ -68,6 +68,11 @@ jobs:
           cp dist/quickevent.min.js dist/quickevent-markers.css /tmp/artifacts/
           cp dist/lib/purify.min.js /tmp/artifacts/lib/
 
+          # npm install may modify tracked files (e.g. node_modules/.package-lock.json).
+          # Discard them before switching branches; artifacts are already saved in /tmp.
+          git reset --hard HEAD
+          git clean -fdx
+
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
