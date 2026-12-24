@@ -2,6 +2,14 @@
 import { ANIMATIONS, applyReset, getState, setState, closeModal, unbindAutoHide } from './modalHelper.js';
 import { diag, formatElement } from '../../core/diagnose.js';
 
+function focusModal(el) {
+  if (el.querySelector?.('[autofocus]')) return;
+  if (!el.hasAttribute?.('tabindex')) {
+    el.setAttribute?.('tabindex', '-1');
+  }
+  el.focus?.({ preventScroll: true });
+}
+
 // ------------------------
 // Command
 // ------------------------
@@ -105,6 +113,7 @@ export default {
       applyReset(el);
       el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 0, fill: 'forwards' });
       if (!el.open) el.showModal();
+      focusModal(el);
       setState(el, 'opening');
 
       el._qeBackdropAnim = el.animate(

@@ -7,12 +7,16 @@ import hideModal from '../../../src/commands/modal/hideModal.js';
 import { createContext } from '../../../src/core/context.js';
 
 class FakeDialog {
-  constructor() { this.open = false; this.dataset = {}; this.style = {}; this.animations = []; this.listeners = new Map(); this.offsetWidth = 100; this.offsetHeight = 50; }
+  constructor() { this.open = false; this.dataset = {}; this.style = {}; this.animations = []; this.listeners = new Map(); this.offsetWidth = 100; this.offsetHeight = 50; this.attributes = new Map(); this.focusCalls = []; this.autofocusChild = null; }
   animate(frames, options) { const anim = { frames, options, finished: Promise.resolve(), cancel() { this.cancelled = true; }, pause() {} }; this.animations.push(anim); return anim; }
   getAnimations() { return this.animations; }
   show() { this.open = true; }
   showModal() { this.open = true; }
   close() { this.open = false; }
+  focus(options) { this.focusCalls.push(options); }
+  querySelector(selector) { return selector === '[autofocus]' ? this.autofocusChild : null; }
+  hasAttribute(name) { return this.attributes.has(name); }
+  setAttribute(name, value) { this.attributes.set(name, value); }
   addEventListener(type, handler) { this.listeners.set(type, handler); }
   removeEventListener(type, handler) { if (this.listeners.get(type) === handler) this.listeners.delete(type); }
   getAttribute() { return null; }
@@ -53,12 +57,22 @@ test('showModal and hideModal manage modal state and event bindings', async () =
   const dialog = new FakeDialog(); const ctx = contextWith(dialog);
   showModal.run(ctx, ['#modal', { backgroundColor: 'navy' }, true, 0, 10, 'none']);
   assert.equal(dialog.open, true); assert.equal(dialog.dataset.modalState, 'opening');
+  assert.equal(dialog.attributes.get('tabindex'), '-1');
+  assert.deepEqual(dialog.focusCalls, [{ preventScroll: true }]);
   assert.equal(typeof dialog.__qeClickHandler, 'function'); assert.equal(typeof dialog.__qeCancelHandler, 'function');
   await Promise.resolve(); await Promise.resolve();
   assert.equal(dialog.dataset.modalState, 'open'); assert.equal(dialog._qeAnimating, false);
   hideModal.run(ctx, ['#modal', 0, 0, 'none']);
   assert.equal(dialog.open, false); assert.equal(dialog.dataset.modalState, 'idle');
   assert.equal(dialog.__qeClickHandler, undefined); assert.equal(dialog.__qeCancelHandler, undefined);
+}));
+
+test('showModal keeps an explicit autofocus target', async () => withBrowser(async () => {
+  const dialog = new FakeDialog(); dialog.autofocusChild = {};
+  const ctx = contextWith(dialog);
+  showModal.run(ctx, ['#modal', {}, true, 0, 10, 'none']);
+  assert.equal(dialog.attributes.has('tabindex'), false);
+  assert.deepEqual(dialog.focusCalls, []);
 }));
 
 test('showModal rejects missing target and ignores non-dialog elements', async () => withBrowser(async () => {
@@ -95,7 +109,7 @@ test('showDialog safely ignores missing, non-dialog and already-showing targets'
   assert.equal(dialog.animations.length, 0);
 }));
 
-test('showDialog preserves configured delay through open and close transitions', async () => withBrowser(async () => {
+test('showDialog preserves configured delay and skips an already-open dialog', async () => withBrowser(async () => {
   const dialog = new FakeDialog(); const ctx = contextWith(dialog);
   showDialog.run(ctx, [['#dialog', 'center-center', 0, 0, false], ['viewport', 'center-center'], 17, 40]);
   assert.equal(dialog.__currentAnimation.options.delay, 17);
@@ -103,9 +117,14 @@ test('showDialog preserves configured delay through open and close transitions',
   dialog.__currentAnimation.onfinish();
 
   showDialog.run(ctx, [['#dialog', 'center-center', 0, 0, false], ['viewport', 'center-center'], 23, 60]);
-  assert.equal(dialog.__currentAnimation.options.delay, 0);
-  assert.equal(dialog.__currentAnimation.options.duration, 150);
+  assert.equal(dialog.__currentAnimation, null);
+  assert.equal(dialog.open, true);
+
+  hideDialog.run(ctx, ['#dialog', 0, 150]);
   dialog.__currentAnimation.onfinish();
+  assert.equal(dialog.open, false);
+
+  showDialog.run(ctx, [['#dialog', 'center-center', 0, 0, false], ['viewport', 'center-center'], 23, 60]);
   assert.equal(dialog.open, true);
   assert.equal(dialog.dataset.dialogState, 'showing');
   assert.equal(dialog.__currentAnimation.options.delay, 23);
