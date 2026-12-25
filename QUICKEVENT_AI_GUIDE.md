@@ -234,6 +234,7 @@ startsWith, endsWith, indexOf, split
 
 - `setValue` پراپرتی `value` را تغییر می‌دهد، نه اتریبیوت `value`.
 - برای `input`، `textarea` و `select` استفاده کنید.
+- برای `input[type="checkbox"]`، `getValue` مقدار `checked` (بولین `true`/`false`) را برمی‌گرداند.
 - مقدار `null` یا `undefined` به رشتهٔ خالی تبدیل می‌شود.
 
 ### کلاس (Class)
@@ -338,6 +339,8 @@ startsWith, endsWith, indexOf, split
 ```python
 ["if", [["{score > 50}"], ["{score < 90}"], ["or"], ["{score > 100}"]], ["log", "ok"]]
 ```
+
+- شرط‌های ترکیبی مثل `"{theme}==true"` یا `"{name}==\"dark\""` هم پشتیبانی می‌شوند؛ هر `{...}` با مقدار واقعی‌اش جایگزین و سپس کل عبارت ارزیابی می‌شود.
 
 - `for` روی آرایه یک متغیر و روی آبجکت دو متغیر `["key", "value"]` می‌گیرد.
 - `{index}` در هر تکرار در دسترس است.

@@ -12,7 +12,12 @@ export default {
     const els = queryWithDiag(ctx, selector, 'getValue');
     if (!els.length) return undefined;
 
-    const rawValues = els.map(el => el.value).filter(v => v != null);
+    const rawValues = els.map(el => {
+      if (!el) return undefined;
+      // Checkboxes expose their state through `.checked`; `.value` is just "on".
+      if (el.type === 'checkbox') return el.checked;
+      return el.value;
+    }).filter(v => v != null);
     if (!rawValues.length) {
       warnMissing('getValue', `value on "${selector}"`, {
         matched: els.length,

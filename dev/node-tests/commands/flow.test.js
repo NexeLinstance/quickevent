@@ -31,6 +31,24 @@ test('if evaluates and/or condition arrays', async () => {
   assert.deepEqual(seen, ['yes']);
 });
 
+test('if evaluates mixed template conditions like "{flag}==true"', async () => {
+  const { ctx, seen } = setup();
+  ctx.vars.flag = true;
+  await runEffects([
+    ['if', '{flag}==true', [['mark', 'on']]],
+    ['else', [['mark', 'off']]],
+  ], ctx);
+  assert.deepEqual(seen, ['on']);
+
+  const second = setup();
+  second.ctx.vars.flag = false;
+  await runEffects([
+    ['if', '{flag}==true', [['mark', 'on']]],
+    ['else', [['mark', 'off']]],
+  ], second.ctx);
+  assert.deepEqual(second.seen, ['off']);
+});
+
 test('for iterates arrays and objects, exposes index and restores prior variables', async () => {
   const { ctx, seen } = setup(); ctx.vars.item = 'original'; ctx.vars.index = 99;
   await runEffects([

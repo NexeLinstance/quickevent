@@ -96,3 +96,20 @@ test('getValue handles empty selections, missing value properties and expression
     assert.deepEqual(ctx.vars.numbers, [4, 6]);
   } finally { env.restore(); }
 });
+
+test('getValue reads checked state for checkboxes', () => {
+  const env = environment();
+  try {
+    const box = new env.FakeElement('on');
+    box.type = 'checkbox';
+    box.checked = true;
+    const ctx = createContext(); ctx.dom.query = () => [box];
+
+    assert.equal(getValue.resolve(ctx, [box, 'theme']), true);
+    assert.equal(ctx.vars.theme, true);
+
+    box.checked = false;
+    assert.equal(getValue.resolve(ctx, [box, 'theme']), false);
+    assert.equal(ctx.vars.theme, false);
+  } finally { env.restore(); }
+});

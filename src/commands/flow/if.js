@@ -1,5 +1,5 @@
 // src/commands/flow/if.js
-import { renderTemplate } from '../../expr/template.js';
+import { renderTemplate, parseTemplate } from '../../expr/template.js';
 import { diag } from '../../core/diagnose.js';
 
 // ------------------------
@@ -58,9 +58,38 @@ export function buildCondition(conditions, ctx) {
 // ------------------------
 function evaluateExpression(expr, ctx) {
   if (typeof expr !== 'string') return Boolean(expr);
-  const clean = expr.replace(/^\{|\}$/g, '').trim();
-  if (!clean) return false;
-  const result = renderTemplate(`{${clean}}`, ctx.vars);
+  const trimmed = expr.trim();
+  if (!trimmed) return false;
+
+  const parts = parseTemplate(trimmed);
+  const exprParts = parts.filter(part => part.type === 'expr');
+
+  // A plain expression without braces: "{score > 100}" or "score > 100".
+  if (!exprParts.length) {
+    const result = renderTemplate(`{${trimmed}}`, ctx.vars);
+    return Boolean(result.value);
+  }
+
+  // A single wrapped expression: "{score > 100}".
+  if (parts.length === 1) {
+    const result = renderTemplate(`{${parts[0].value}}`, ctx.vars);
+    return Boolean(result.value);
+  }
+
+  // Mixed text and expressions, e.g. "{theme} == true". Substitute each
+  // expression with a serialized literal so string comparisons stay valid,
+  // then evaluate the resulting expression.
+  let combined = '';
+  for (const part of parts) {
+    if (part.type === 'text') {
+      combined += part.value;
+    } else {
+      const result = renderTemplate(`{${part.value}}`, ctx.vars);
+      combined += JSON.stringify(result.value);
+    }
+  }
+
+  const result = renderTemplate(`{${combined}}`, ctx.vars);
   return Boolean(result.value);
 }
 
