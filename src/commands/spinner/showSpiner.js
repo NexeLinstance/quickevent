@@ -5,9 +5,9 @@ export default {
   kind: 'effect',
   blocking: false,
   capabilities: ['dom.write'],
-  schema: ['selector', 'string?', 'string?', 'string?', 'number?', 'any?', 'any?'],
+  schema: ['selector', 'string?', 'string?', 'string?', 'any?', 'any?', 'number?'],
 
-  async run(ctx, [target, preset = 'ring', size = '1rem', color = null, delay = 0, offsetX = 0, offsetY = 0]) {
+  async run(ctx, [target, preset = 'ring', size = '1rem', color = null, offsetX = 0, offsetY = 0, delay = 0]) {
     await waitDelay(delay);
     showSpinner(ctx, target, preset, size, color, offsetX, offsetY);
   },

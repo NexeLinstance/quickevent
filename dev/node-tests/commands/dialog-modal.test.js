@@ -248,3 +248,15 @@ test('showDialog repositions an element-anchored dialog on scroll', async () => 
     window.addEventListener = add;
   }
 }));
+
+test('showDialog lets an element-anchored dialog scroll away with its anchor', async () => withBrowser(async () => {
+  const dialog = new FakeDialog(); const ctx = contextWith(dialog);
+  const anchor = new globalThis.Element();
+  anchor.getBoundingClientRect = () => ({ left: 100, top: -100, width: 50, height: 30 });
+  ctx.element = anchor;
+
+  showDialog.run(ctx, [['#dialog', 'start-start', 0, 0, false], [anchor, 'end-end']]);
+
+  assert.match(dialog.style.transform, /-70px/);
+  assert.doesNotMatch(dialog.style.transform, /8px/);
+}));

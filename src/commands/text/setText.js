@@ -1,6 +1,5 @@
 // src/commands/text/setText.js
 import { eachWithDiag } from '../../core/diagnose.js';
-import { clearSpinnerForHost } from '../spinner/spinnerHelper.js';
 
 // ------------------------
 // Command
@@ -20,10 +19,7 @@ export default {
       ctx,
       selector,
       'setText',
-      el => {
-        clearSpinnerForHost(el);
-        el.textContent = text == null ? '' : String(text);
-      },
+      el => { el.textContent = text == null ? '' : String(text); },
       delay
     );
   },

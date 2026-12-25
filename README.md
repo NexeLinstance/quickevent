@@ -138,7 +138,7 @@ Create containers with the `data-scoping` attribute and use `{scopingSelector}` 
 | **Collapse** | `collapse`, `showCollapse`, `hideCollapse`, `toggleCollapse` | Build animated `<details>/<summary>` disclosures and accordions. |
 | **Tick** | `setTick`, `playTick`, `pauseTick`, `resetTick` | Create and control countdown/count-up timers. |
 | **Animate** | `animate` | Animate elements with the Web Animations API. |
-| **Spinner** | `showSpiner`, `hideSpiner` | Show and hide a centered CSS/WAAPI spinner inside a target or the viewport. |
+| **Spinner** | `showSpiner`, `hideSpiner` | Show and hide a centered CSS/WAAPI spinner over a target or the viewport. |
 | **Ajax** | `ajax`, `ajaxSuccess`, `ajaxError` | Send server requests and handle responses. |
 | **Cookie** | `setCookie`, `getCookie`, `removeCookie` | Manage browser cookies. |
 | **LocalStorage** | `setLocalStorage`, `getLocalStorage`, `removeLocalStorage` | Persist data across page loads. |

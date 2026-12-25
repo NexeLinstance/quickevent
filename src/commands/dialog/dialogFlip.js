@@ -40,6 +40,15 @@ export function applyEdgeFlip(dialog, dialogConfig, anchorConfig, { x, y, offX, 
   if (anchorSelector === 'body') return { x, y };
   if (anchorSelector === 'viewport') return clampToViewport(dialog, x, y);
 
+  // Element-anchored dialogs must stay attached to their anchor. Once the anchor
+  // scrolls out of view, clamping would pin the dialog to the viewport edge instead
+  // of letting it scroll away with the anchor.
+  const anchorBottom = anchorRect.bottom ?? (anchorRect.top + anchorRect.height);
+  const anchorRight = anchorRect.right ?? (anchorRect.left + anchorRect.width);
+  const anchorInView = anchorBottom > 0 && anchorRect.top < window.innerHeight
+    && anchorRight > 0 && anchorRect.left < window.innerWidth;
+  if (!anchorInView) return { x, y };
+
   const posStr = dialogConfig?.[1] ?? 'start-center';
   const anchorPosStr = anchorConfig?.[1] ?? 'end-center';
   const [dPosX, dPosY] = posStr.split('-');

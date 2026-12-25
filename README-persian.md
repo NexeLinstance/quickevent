@@ -138,7 +138,7 @@ if __name__ == "__main__":
 | **کولپس (Collapse)** | `collapse`, `showCollapse`, `hideCollapse`, `toggleCollapse` | ساخت `<details>/<summary>` انیمیشنی و آکاردئون. |
 | **تایمر (Tick)** | `setTick`, `playTick`, `pauseTick`, `resetTick` | ساخت و کنترل تایمر شمارش معکوس/رو به جلو. |
 | **انیمیشن (Animate)** | `animate` | انیمیت کردن المان‌ها با Web Animations API. |
-| **اسپینر (Spinner)** | `showSpiner`, `hideSpiner` | نمایش و حذف اسپینر وسط‌چین با CSS/WAAPI داخل target یا viewport. |
+| **اسپینر (Spinner)** | `showSpiner`, `hideSpiner` | نمایش و حذف اسپینر وسط‌چین با CSS/WAAPI روی target یا viewport. |
 | **شبکه (Ajax)** | `ajax`, `ajaxSuccess`, `ajaxError` | ارسال درخواست به سرور و مدیریت پاسخ. |
 | **کوکی (Cookie)** | `setCookie`, `getCookie`, `removeCookie` | مدیریت کوکی‌های مرورگر. |
 | **حافظه محلی (LocalStorage)** | `setLocalStorage`, `getLocalStorage`, `removeLocalStorage` | نگه‌داری داده بین بارگذاری‌های صفحه. |

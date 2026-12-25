@@ -385,17 +385,18 @@ startsWith, endsWith, indexOf, split
 ### اسپینر (Spinner)
 
 ```python
-["showSpiner", target, preset?, size?, color?, delay?, offsetX?, offsetY?]
+["showSpiner", target, preset?, size?, color?, offsetX?, offsetY?, delay?]
 ["hideSpiner", target, delay?]
 ```
 
 - `target`: سلکتور، المان (مثل `"this"`) یا `"viewport"`.
 - `preset`: فعلاً فقط `"ring"` (پیش‌فرض `"ring"`).
 - `size`: هر طول CSS مثل `"1rem"` یا `"24px"` (پیش‌فرض `"1rem"`).
-- `color`: هر رنگ CSS مثل `"red"` یا `"#fff"`؛ اگر ندهی از `currentColor` ارث می‌برد.
-- `delay`: تأخیر اجرا به میلی‌ثانیه.
+- `color`: هر رنگ CSS مثل `"red"` یا `"#fff"`؛ اگر ندهی رنگ محاسبه‌شدهٔ target را ارث می‌برد.
 - `offsetX` و `offsetY`: جابه‌جایی اسپینر نسبت به مرکز target (عدد به پیکسل یا طول CSS مثل `"0.5rem"`).
+- `delay`: تأخیر اجرا به میلی‌ثانیه؛ طبق قرارداد DSL همیشه آخرین آرگومان است.
 - اسپینر به‌صورت یک لایهٔ `fixed` مستقل روی `body` قرار می‌گیرد و فقط مختصات target را می‌گیرد؛ به DOM یا ابعاد target دست نمی‌زند و با اسکرول/ریسایز همراه target جابه‌جا می‌شود.
+- اسپینر تا زمانی که `hideSpiner` صدا زده نشود ادامه دارد؛ `setText` آن را حذف نمی‌کند.
 - چرخش با WAAPI انجام می‌شود و هیچ inline style استفاده نمی‌شود.
 
 ### مودال (Modal)

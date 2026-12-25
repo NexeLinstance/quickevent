@@ -121,7 +121,13 @@ export function showSpinner(ctx, targetSelector, preset = DEFAULT_PRESET, size =
   const ringClass = nextSpinnerClass();
   ring.className = `qe-spinner-ring ${ringClass}`;
   const ringDeclarations = [`--qe-spinner-size: ${safeSize};`];
-  if (safeColor) ringDeclarations.push(`color: ${safeColor};`);
+  let resolvedColor = safeColor;
+  if (!resolvedColor && !target.isViewport
+    && typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') {
+    const computed = window.getComputedStyle(target.host);
+    if (computed && computed.color) resolvedColor = sanitizeCssValue(computed.color);
+  }
+  if (resolvedColor) ringDeclarations.push(`color: ${resolvedColor};`);
   if (safeOffsetX) ringDeclarations.push(`margin-left: ${safeOffsetX};`);
   if (safeOffsetY) ringDeclarations.push(`margin-top: ${safeOffsetY};`);
   setSpinnerInstanceStyle(ringClass, ringDeclarations);
@@ -189,15 +195,6 @@ export function hideSpinner(ctx, targetSelector) {
   }
   cleanupEntry(existing);
   activeSpinners.delete(target.key);
-}
-
-export function clearSpinnerForHost(host) {
-  if (!host) return;
-  const existing = activeSpinners.get(host);
-  if (existing) {
-    cleanupEntry(existing);
-    activeSpinners.delete(host);
-  }
 }
 
 export { waitDelay };

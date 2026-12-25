@@ -179,11 +179,21 @@ test('showSpiner supports offsetX and offsetY', async () => withSpinnerDom(async
   const target = fakeEl('div');
   const ctx = contextWith(target);
 
-  await showSpiner.run(ctx, ['#target', 'ring', '1rem', 'blue', 0, 5, -3]);
+  await showSpiner.run(ctx, ['#target', 'ring', '1rem', 'blue', 5, -3, 0]);
 
   const ring = body.children[0].children[0];
   assert.match(ring.className, /qe-spinner-ring/);
   const styleEl = head.children.find(child => child.id === 'qe-spinner-styles');
   assert.match(styleEl.textContent, /margin-left: 5px;/);
   assert.match(styleEl.textContent, /margin-top: -3px;/);
+}));
+
+test('showSpiner treats the last argument as delay', async () => withSpinnerDom(async ({ body }) => {
+  const target = fakeEl('div');
+  const ctx = contextWith(target);
+
+  const started = Date.now();
+  await showSpiner.run(ctx, ['#target', 'ring', '1rem', 'blue', 0, 0, 30]);
+  assert.ok(Date.now() - started >= 20);
+  assert.equal(body.children.length, 1);
 }));
