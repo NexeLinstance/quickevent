@@ -133,7 +133,7 @@ if __name__ == "__main__":
 | **DOM** | `getElement` | ذخیرهٔ عناصر DOM در یک متغیر برای دسترسی مستقیم. |
 | **منطق (Flow)** | `if`, `elif`, `else`, `for`, `wait`, `then`, `debounce` | کنترل جریان اجرا، حلقه‌ها، تأخیر و شرط‌ها. |
 | **ابزارها (Utilities)** | `log`, `redirect`, `reload`, `scrollTo`, `focus`, `blur`, `copyClipboard`, `pasteClipboard` | عملیات رایج مرورگر. |
-| **دیالوگ (Dialog)** | `showDialog`, `hideDialog` | ساخت Popover، منو و Tooltip. |
+| **دیالوگ (Dialog)** | `showDialog`, `hideDialog`, `toggleDialog` | ساخت Popover، منو و Tooltip. |
 | **مودال (Modal)** | `showModal`, `hideModal` | ساخت Modal در Top Layer با Backdrop. |
 | **کولپس (Collapse)** | `collapse`, `showCollapse`, `hideCollapse`, `toggleCollapse` | ساخت `<details>/<summary>` انیمیشنی و آکاردئون. |
 | **تایمر (Tick)** | `setTick`, `playTick`, `pauseTick`, `resetTick` | ساخت و کنترل تایمر شمارش معکوس/رو به جلو. |

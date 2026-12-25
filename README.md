@@ -133,7 +133,7 @@ Create containers with the `data-scoping` attribute and use `{scopingSelector}` 
 | **DOM** | `getElement` | Store DOM elements in a variable for direct access. |
 | **Flow** | `if`, `elif`, `else`, `for`, `wait`, `then`, `debounce` | Control execution flow, loops, delays, and conditions. |
 | **Utilities** | `log`, `redirect`, `reload`, `scrollTo`, `focus`, `blur`, `copyClipboard`, `pasteClipboard` | Common browser actions. |
-| **Dialog** | `showDialog`, `hideDialog` | Create popovers, menus, and tooltips. |
+| **Dialog** | `showDialog`, `hideDialog`, `toggleDialog` | Create popovers, menus, and tooltips. |
 | **Modal** | `showModal`, `hideModal` | Create top-layer modals with a backdrop. |
 | **Collapse** | `collapse`, `showCollapse`, `hideCollapse`, `toggleCollapse` | Build animated `<details>/<summary>` disclosures and accordions. |
 | **Tick** | `setTick`, `playTick`, `pauseTick`, `resetTick` | Create and control countdown/count-up timers. |

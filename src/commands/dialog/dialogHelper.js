@@ -35,6 +35,7 @@ export function fadeOutDialog(dialog, duration, onFinish, animationOptions = { e
 
   runDialogFade(dialog, 0, duration, animationOptions, () => {
     dialog.getAnimations().forEach(animation => animation.cancel());
+    unbindDialogReposition(dialog);
     if (dialog.open) dialog.close();
     if (onFinish) onFinish();
   });
@@ -45,4 +46,31 @@ export function unbindDialogAutoHide(dialog) {
     window.removeEventListener('pointerdown', dialog.__autoHideListener, true);
     delete dialog.__autoHideListener;
   }
+}
+
+export function bindDialogReposition(dialog, update) {
+  unbindDialogReposition(dialog);
+
+  let rafId = null;
+  const handler = () => {
+    if (rafId !== null) return;
+    rafId = requestAnimationFrame(() => {
+      rafId = null;
+      if (dialog.open) update();
+    });
+  };
+
+  dialog.__repositionUpdate = update;
+  dialog.__repositionHandler = handler;
+  window.addEventListener('scroll', handler, true);
+  window.addEventListener('resize', handler);
+}
+
+export function unbindDialogReposition(dialog) {
+  if (dialog.__repositionHandler) {
+    window.removeEventListener('scroll', dialog.__repositionHandler, true);
+    window.removeEventListener('resize', dialog.__repositionHandler);
+    delete dialog.__repositionHandler;
+  }
+  delete dialog.__repositionUpdate;
 }

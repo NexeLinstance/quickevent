@@ -367,6 +367,7 @@ startsWith, endsWith, indexOf, split
 ```python
 ["showDialog", [dialogSelector, position, offsetX, offsetY, autoHide], [anchorSelector, anchorPosition], delay?, duration?]
 ["hideDialog", selector, delay?, duration?]
+["toggleDialog", [dialogSelector, position, offsetX, offsetY, autoHide], [anchorSelector, anchorPosition], delay?, duration?]
 ```
 
 - موقعیت‌ها: `start|center|end` برای X و `top|center|bottom` برای Y؛ مثل `start-top` یا `center-center`.
@@ -374,6 +375,8 @@ startsWith, endsWith, indexOf, split
 - اگر دیالوگ از لبهٔ viewport بیرون بزند، در همان محور قرینه می‌شود (`start ↔ end`، `top ↔ bottom`) و offset آن محور هم قرینه می‌شود؛ در نهایت با حاشیهٔ ۸ پیکسل داخل viewport clamp می‌شود.
 - `autoHide=True` با کلیک بیرون دیالوگ آن را می‌بندد؛ Escape را خودکار مدیریت نمی‌کند.
 - `viewport` و `body` به‌عنوان anchor ویژه پشتیبانی می‌شوند.
+- `toggleDialog` همان ورودی‌های `showDialog` را می‌گیرد؛ اگر دیالوگ باز باشد آن را با `hideDialog` می‌بندد و اگر بسته باشد بازش می‌کند.
+- دیالوگ‌هایی که به یک المان anchor شده‌اند هنگام اسکرول و تغییر اندازهٔ پنجره موقعیت خود را دوباره محاسبه می‌کنند تا به المان هدف چسبیده بمانند.
 - `showDialog` از `dialog.show()` غیرمودال استفاده می‌کند؛ backdrop و Top Layer ندارد.
 - برای منوی تک‌باز، اتریبیوت `chain` روی `<dialog>` بگذارید.
 - برای زیرمنوی hover از اتریبیوت `submenu` و `submenu-delay` استفاده کنید.

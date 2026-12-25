@@ -1,6 +1,6 @@
 // src/commands/dialog/showDialog.js
 import { diag, formatElement } from '../../core/diagnose.js';
-import { setDialogState, getDialogState, runDialogFade, fadeOutDialog, unbindDialogAutoHide } from './dialogHelper.js';
+import { setDialogState, getDialogState, runDialogFade, fadeOutDialog, unbindDialogAutoHide, bindDialogReposition } from './dialogHelper.js';
 import { prepareHoverOpen } from './hoverMenuHelper.js';
 import { applyEdgeFlip } from './dialogFlip.js';
 import hideDialog from './hideDialog.js';
@@ -186,6 +186,11 @@ function showDialog(dialog, dialogConfig, anchorConfig, autoHide, duration, fade
   }
 
   if (autoHide) bindAutoHide(dialog, duration);
+
+  const anchorSelector = anchorConfig?.[0];
+  if (anchorSelector && anchorSelector !== 'viewport' && anchorSelector !== 'body') {
+    bindDialogReposition(dialog, () => positionDialog(dialog, dialogConfig, anchorConfig));
+  }
 
   window.scrollTo({ left: scrollX, top: scrollY, behavior: 'instant' });
 }

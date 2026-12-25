@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import showDialog from '../../../src/commands/dialog/showDialog.js';
 import hideDialog from '../../../src/commands/dialog/hideDialog.js';
+import toggleDialog from '../../../src/commands/dialog/toggleDialog.js';
 import showModal from '../../../src/commands/modal/showModal.js';
 import hideModal from '../../../src/commands/modal/hideModal.js';
 import { createContext } from '../../../src/core/context.js';
@@ -210,4 +211,42 @@ test('showDialog flips a left-side placement to the right without overlapping th
 
   assert.match(dialog.style.transform, /154px/);
   assert.match(dialog.style.transform, /85px/);
+}));
+
+test('toggleDialog opens a closed dialog and closes an open one', async () => withBrowser(async () => {
+  const dialog = new FakeDialog(); const ctx = contextWith(dialog);
+
+  toggleDialog.run(ctx, [['#dialog', 'center-center', 0, 0, false], ['viewport', 'center-center'], 0, 10]);
+  assert.equal(dialog.open, true);
+  dialog.__currentAnimation.onfinish();
+
+  toggleDialog.run(ctx, [['#dialog', 'center-center', 0, 0, false], ['viewport', 'center-center'], 0, 10]);
+  assert.equal(dialog.dataset.dialogState, 'hiding');
+  dialog.__currentAnimation.onfinish();
+  assert.equal(dialog.open, false);
+}));
+
+test('showDialog repositions an element-anchored dialog on scroll', async () => withBrowser(async () => {
+  const dialog = new FakeDialog(); const ctx = contextWith(dialog);
+  const anchor = new globalThis.Element();
+  let top = 300;
+  anchor.getBoundingClientRect = () => ({ left: 700, top, width: 80, height: 30 });
+  ctx.element = anchor;
+
+  const listeners = new Map();
+  const add = window.addEventListener;
+  window.addEventListener = (type, handler) => { listeners.set(type, handler); };
+  globalThis.requestAnimationFrame = (cb) => { cb(); return 1; };
+
+  try {
+    showDialog.run(ctx, [['#dialog', 'start-center', 4, 0, false], [anchor, 'end-center'], 0, 10]);
+    assert.match(dialog.style.transform, /290px/);
+
+    top = 100;
+    listeners.get('scroll')();
+    assert.match(dialog.style.transform, /90px/);
+  } finally {
+    window.addEventListener = add;
+    delete globalThis.requestAnimationFrame;
+  }
 }));
