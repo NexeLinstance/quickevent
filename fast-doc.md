@@ -1483,7 +1483,7 @@ Dialog list structure:
 
 So `["showDialog", ["#dialog-tag"]]` works as well.
 
-💡 **Edge flipping:** if the dialog would overflow the viewport, it flips to the opposite side on that axis (`start ↔ end`, `top ↔ bottom`) and the offset on that axis is mirrored. If it still does not fit, it is clamped inside the viewport with an 8px margin. `viewport` anchors are only clamped; `body` anchors are not clamped because they use document coordinates.
+💡 **Edge flipping:** if the dialog would overflow the viewport, it flips to the opposite side on that axis (`start ↔ end`, `top ↔ bottom`) and the offset on that axis is mirrored. If it still does not fit, it is clamped inside the viewport with an 8px margin. `viewport` anchors are only clamped; `body` anchors are not clamped because they use document coordinates. Element-anchored dialogs are positioned in document coordinates with `position: absolute`, so the browser scrolls them natively and no scroll listener is used; only resize recalculates their position.
 
 💡 Offset values are parsed with `parseFloat`, so they are always pixels. A value like `"1rem"` becomes `1` pixel, not one rem.
 

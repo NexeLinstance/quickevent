@@ -1480,7 +1480,7 @@ tick=[
 
 پس `["showDialog", ["#dialog-tag"]]` هم کار می‌کند.
 
-💡 **قرینه‌شدن در لبه‌ها:** اگر dialog از viewport بیرون بزند، در همان محور به سمت مقابل قرینه می‌شود (`start ↔ end`، `top ↔ bottom`) و offset آن محور هم قرینه می‌شود. اگر باز هم جا نشد، با حاشیهٔ ۸ پیکسل داخل viewport clamp می‌شود. برای anchorهای `viewport` فقط clamp انجام می‌شود؛ برای `body` چون مختصات سندی دارد، clamp اعمال نمی‌شود.
+💡 **قرینه‌شدن در لبه‌ها:** اگر dialog از viewport بیرون بزند، در همان محور به سمت مقابل قرینه می‌شود (`start ↔ end`، `top ↔ bottom`) و offset آن محور هم قرینه می‌شود. اگر باز هم جا نشد، با حاشیهٔ ۸ پیکسل داخل viewport clamp می‌شود. برای anchorهای `viewport` فقط clamp انجام می‌شود؛ برای `body` چون مختصات سندی دارد، clamp اعمال نمی‌شود. دیالوگ‌های anchor‌شده به المان با مختصات سند و `position: absolute` قرار می‌گیرند، پس اسکرول به‌صورت بومی مرورگر انجام می‌شود و listener اسکرولی وجود ندارد؛ فقط resize موقعیت را دوباره محاسبه می‌کند.
 
 💡 مقادیر offset با `parseFloat` خوانده می‌شوند، پس همیشه پیکسل هستند. مقداری مثل `"1rem"` به‌صورت `1` پیکسل تفسیر می‌شود، نه یک rem.
 
@@ -2188,7 +2188,7 @@ keyup=[
 ```
 
 ### ۱۲. بهبودهای `showDialog` و `showModal`
-`showModal` با `showModal()` در بالاترین لایه مرورگر (Top Layer) رندر می‌شود و از `transform`/`overflow` والدین تأثیر نمی‌گیرد. `showDialog` همچنان یک popover غیر modal روی `show()` است: وارد Top Layer نمی‌شود و backdrop ندارد. اما از anchorهای `body` که با صفحه اسکرول می‌شوند، anchorهای `viewport` که ثابت می‌مانند، مخفی‌شدن خودکار با کلیک بیرون، و گروه‌های `chain` پشتیبانی می‌کند. برای جزئیات به بخش Dialog مراجعه کنید.
+`showModal` با `showModal()` در بالاترین لایه مرورگر (Top Layer) رندر می‌شود و از `transform`/`overflow` والدین تأثیر نمی‌گیرد. `showDialog` همچنان یک popover غیر modal روی `show()` است: وارد Top Layer نمی‌شود و backdrop ندارد. اما از anchorهای `body` و anchorهای المانی که با صفحه اسکرول می‌شوند، anchorهای `viewport` که ثابت می‌مانند، مخفی‌شدن خودکار با کلیک بیرون، و گروه‌های `chain` پشتیبانی می‌کند. برای جزئیات به بخش Dialog مراجعه کنید.
 ```python
 ["showDialog", ["#my-popover", "start-top", 0, 5, true], ["this", "center-bottom"], 0, 300]
 ```

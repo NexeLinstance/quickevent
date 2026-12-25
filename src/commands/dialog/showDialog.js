@@ -9,9 +9,9 @@ import hideDialog from './hideDialog.js';
 // Reset styles
 // ------------------------
 function resetDialogStyles(dialog, anchorSelector = 'viewport') {
-  // Viewport and element anchors use viewport coordinates from getBoundingClientRect.
-  // The body anchor uses document coordinates, so it must scroll with the page.
-  const position = anchorSelector === 'body' ? 'absolute' : 'fixed';
+  // Viewport anchors stay fixed to the screen. Element and body anchors use
+  // document coordinates so the browser scrolls them natively with the page.
+  const position = anchorSelector === 'viewport' ? 'fixed' : 'absolute';
   dialog.animate([{}, {
     backgroundColor: 'transparent',
     border: 'none',
@@ -55,6 +55,25 @@ function offsetSign(dialogPos, anchorPos, map) {
   return (map[dialogPos] ?? 0.5) > (map[anchorPos] ?? 0.5) ? -1 : 1;
 }
 
+// Document position of the dialog's absolute containing block (padding box).
+function getContainingBlockOffset(dialog) {
+  let el = dialog.parentElement;
+  while (el && el !== document.documentElement) {
+    const style = window.getComputedStyle(el);
+    if (style && style.position && style.position !== 'static') {
+      const rect = el.getBoundingClientRect();
+      const borderLeft = parseFloat(style.borderLeftWidth) || 0;
+      const borderTop = parseFloat(style.borderTopWidth) || 0;
+      return {
+        x: rect.left + (window.scrollX || 0) + borderLeft,
+        y: rect.top + (window.scrollY || 0) + borderTop,
+      };
+    }
+    el = el.parentElement;
+  }
+  return { x: 0, y: 0 };
+}
+
 // ------------------------
 // Position dialog
 // ------------------------
@@ -81,7 +100,18 @@ function positionDialog(dialog, dialogConfig, anchorConfig) {
     x, y, offX, offY, anchorRect, map,
   });
 
-  dialog.style.transform = `translate(calc(${adjusted.x}px), calc(${adjusted.y}px))`;
+  // Element anchors are placed in document coordinates, so the browser scrolls
+  // the dialog natively with the page (no scroll listener needed).
+  const isElementAnchor = anchorSelector !== 'viewport' && anchorSelector !== 'body';
+  let finalX = adjusted.x;
+  let finalY = adjusted.y;
+  if (isElementAnchor) {
+    const cb = getContainingBlockOffset(dialog);
+    finalX = adjusted.x + (window.scrollX || 0) - cb.x;
+    finalY = adjusted.y + (window.scrollY || 0) - cb.y;
+  }
+
+  dialog.style.transform = `translate(calc(${finalX}px), calc(${finalY}px))`;
 }
 
 // ------------------------

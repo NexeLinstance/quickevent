@@ -226,12 +226,13 @@ test('toggleDialog opens a closed dialog and closes an open one', async () => wi
   assert.equal(dialog.open, false);
 }));
 
-test('showDialog repositions an element-anchored dialog on scroll', async () => withBrowser(async () => {
+test('showDialog positions element-anchored dialogs in document coordinates without a scroll listener', async () => withBrowser(async () => {
   const dialog = new FakeDialog(); const ctx = contextWith(dialog);
   const anchor = new globalThis.Element();
-  let top = 300;
-  anchor.getBoundingClientRect = () => ({ left: 700, top, width: 80, height: 30 });
+  anchor.getBoundingClientRect = () => ({ left: 700, top: 300, width: 80, height: 30 });
   ctx.element = anchor;
+  window.scrollX = 0;
+  window.scrollY = 50;
 
   const listeners = new Map();
   const add = window.addEventListener;
@@ -239,11 +240,10 @@ test('showDialog repositions an element-anchored dialog on scroll', async () => 
 
   try {
     showDialog.run(ctx, [['#dialog', 'start-center', 4, 0, false], [anchor, 'end-center'], 0, 10]);
-    assert.match(dialog.style.transform, /290px/);
-
-    top = 100;
-    listeners.get('scroll')();
-    assert.match(dialog.style.transform, /90px/);
+    assert.match(dialog.style.transform, /596px/);
+    assert.match(dialog.style.transform, /340px/);
+    assert.equal(listeners.has('scroll'), false);
+    assert.equal(listeners.has('resize'), true);
   } finally {
     window.addEventListener = add;
   }

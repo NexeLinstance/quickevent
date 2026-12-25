@@ -57,13 +57,11 @@ export function bindDialogReposition(dialog, update) {
 
   dialog.__repositionUpdate = update;
   dialog.__repositionHandler = handler;
-  window.addEventListener('scroll', handler, true);
   window.addEventListener('resize', handler);
 }
 
 export function unbindDialogReposition(dialog) {
   if (dialog.__repositionHandler) {
-    window.removeEventListener('scroll', dialog.__repositionHandler, true);
     window.removeEventListener('resize', dialog.__repositionHandler);
     delete dialog.__repositionHandler;
   }
