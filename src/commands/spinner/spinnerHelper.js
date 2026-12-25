@@ -1,5 +1,10 @@
 import { diag } from '../../core/diagnose.js';
-import { addSpinnerInstanceStyle, nextSpinnerClass, sanitizeCssValue } from './spinnerStyles.js';
+import {
+  setSpinnerInstanceStyle,
+  removeSpinnerInstanceStyle,
+  nextSpinnerClass,
+  sanitizeCssValue,
+} from './spinnerStyles.js';
 
 const SPINNERS = {
   ring: true,
@@ -22,6 +27,10 @@ function getViewportHost() {
   return document.body || document.documentElement || null;
 }
 
+function getOverlayHost() {
+  return document.body || document.documentElement || null;
+}
+
 function resolveTarget(ctx, targetSelector) {
   if (targetSelector === 'viewport') {
     return { key: 'viewport', host: getViewportHost(), isViewport: true };
@@ -32,27 +41,20 @@ function resolveTarget(ctx, targetSelector) {
   return { key: host, host, isViewport: false };
 }
 
-function getComputedPosition(el) {
-  if (typeof window === 'undefined' || typeof window.getComputedStyle !== 'function') {
-    return null;
-  }
-  return window.getComputedStyle(el)?.position ?? null;
-}
-
 function cleanupEntry(entry) {
   if (!entry) return;
   if (entry.anim && typeof entry.anim.cancel === 'function') {
     entry.anim.cancel();
   }
+  if (entry.cleanupPosition) entry.cleanupPosition();
+  if (entry.ringClass) removeSpinnerInstanceStyle(entry.ringClass);
+  if (entry.layerClass) removeSpinnerInstanceStyle(entry.layerClass);
   if (entry.wrapper) {
     if (typeof entry.wrapper.remove === 'function') {
       entry.wrapper.remove();
     } else if (entry.wrapper.parentNode && typeof entry.wrapper.parentNode.removeChild === 'function') {
       entry.wrapper.parentNode.removeChild(entry.wrapper);
     }
-  }
-  if (entry.addedHostClass && entry.host?.classList?.remove) {
-    entry.host.classList.remove('qe-spinner-host');
   }
 }
 
@@ -71,7 +73,25 @@ function removeExistingSpinner(target) {
   }
 }
 
-export function showSpinner(ctx, targetSelector, preset = DEFAULT_PRESET, size = DEFAULT_SIZE, color = null) {
+function normalizeOffset(value) {
+  if (value == null || value === '') return null;
+  if (typeof value === 'number') {
+    return Number.isFinite(value) && value !== 0 ? `${value}px` : null;
+  }
+  return sanitizeCssValue(value);
+}
+
+function positionLayer(layerClass, host) {
+  const rect = host.getBoundingClientRect();
+  setSpinnerInstanceStyle(layerClass, [
+    `left: ${rect.left}px;`,
+    `top: ${rect.top}px;`,
+    `width: ${rect.width}px;`,
+    `height: ${rect.height}px;`,
+  ]);
+}
+
+export function showSpinner(ctx, targetSelector, preset = DEFAULT_PRESET, size = DEFAULT_SIZE, color = null, offsetX = 0, offsetY = 0) {
   const presetName = preset || DEFAULT_PRESET;
   if (!SPINNERS[presetName]) {
     diag('warn', 'showSpiner', `unknown spinner preset "${presetName}"`);
@@ -88,24 +108,46 @@ export function showSpinner(ctx, targetSelector, preset = DEFAULT_PRESET, size =
 
   const safeSize = sanitizeCssValue(size) || DEFAULT_SIZE;
   const safeColor = sanitizeCssValue(color);
+  const safeOffsetX = normalizeOffset(offsetX);
+  const safeOffsetY = normalizeOffset(offsetY);
 
   const wrapper = document.createElement('div');
-  wrapper.className = target.isViewport ? 'qe-spinner-viewport' : 'qe-spinner-layer';
+  const layerClass = target.isViewport ? null : nextSpinnerClass();
+  wrapper.className = target.isViewport
+    ? 'qe-spinner-viewport'
+    : `qe-spinner-layer ${layerClass}`;
 
   const ring = document.createElement('div');
-  const instanceClass = nextSpinnerClass();
-  ring.className = `qe-spinner-ring ${instanceClass}`;
-  addSpinnerInstanceStyle(instanceClass, { size: safeSize, color: safeColor });
+  const ringClass = nextSpinnerClass();
+  ring.className = `qe-spinner-ring ${ringClass}`;
+  const ringDeclarations = [`--qe-spinner-size: ${safeSize};`];
+  if (safeColor) ringDeclarations.push(`color: ${safeColor};`);
+  if (safeOffsetX) ringDeclarations.push(`margin-left: ${safeOffsetX};`);
+  if (safeOffsetY) ringDeclarations.push(`margin-top: ${safeOffsetY};`);
+  setSpinnerInstanceStyle(ringClass, ringDeclarations);
 
   wrapper.appendChild(ring);
 
-  let addedHostClass = false;
-  if (!target.isViewport && getComputedPosition(target.host) === 'static') {
-    target.host.classList?.add('qe-spinner-host');
-    addedHostClass = true;
+  const overlayHost = getOverlayHost();
+  if (overlayHost && typeof overlayHost.appendChild === 'function') {
+    overlayHost.appendChild(wrapper);
   }
 
-  target.host.appendChild(wrapper);
+  let cleanupPosition = null;
+  if (!target.isViewport && layerClass) {
+    positionLayer(layerClass, target.host);
+    const update = () => {
+      if (wrapper.parentNode) positionLayer(layerClass, target.host);
+    };
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      window.addEventListener('scroll', update, true);
+      window.addEventListener('resize', update);
+      cleanupPosition = () => {
+        window.removeEventListener('scroll', update, true);
+        window.removeEventListener('resize', update);
+      };
+    }
+  }
 
   let anim = null;
   if (typeof ring.animate === 'function') {
@@ -115,7 +157,7 @@ export function showSpinner(ctx, targetSelector, preset = DEFAULT_PRESET, size =
     );
   }
 
-  const entry = { wrapper, anim, host: target.host, addedHostClass };
+  const entry = { wrapper, anim, host: target.host, ringClass, layerClass, cleanupPosition };
   if (target.isViewport) {
     viewportSpinner = entry;
   } else {
@@ -147,6 +189,15 @@ export function hideSpinner(ctx, targetSelector) {
   }
   cleanupEntry(existing);
   activeSpinners.delete(target.key);
+}
+
+export function clearSpinnerForHost(host) {
+  if (!host) return;
+  const existing = activeSpinners.get(host);
+  if (existing) {
+    cleanupEntry(existing);
+    activeSpinners.delete(host);
+  }
 }
 
 export { waitDelay };

@@ -23,6 +23,9 @@ function fakeEl(tag) {
       this.children.push(child);
       return child;
     },
+    getBoundingClientRect() {
+      return { left: 10, top: 20, width: 100, height: 40 };
+    },
     remove() {
       if (!this.parentNode) return;
       const index = this.parentNode.children.indexOf(this);
@@ -67,6 +70,8 @@ async function withSpinnerDom(fn) {
   };
   globalThis.window = {
     getComputedStyle: el => ({ position: positions.get(el) || 'static' }),
+    addEventListener() {},
+    removeEventListener() {},
   };
 
   try {
@@ -86,15 +91,16 @@ function contextWith(target) {
   };
 }
 
-test('showSpiner creates a centered ring spinner with CSS-only sizing and color', async () => withSpinnerDom(async ({ head }) => {
+test('showSpiner creates a centered ring spinner with CSS-only sizing and color', async () => withSpinnerDom(async ({ head, body }) => {
   const target = fakeEl('div');
   const ctx = contextWith(target);
 
   await showSpiner.run(ctx, ['#target', 'ring', '2rem', 'red', 0]);
 
-  assert.equal(target.children.length, 1);
-  const wrapper = target.children[0];
-  assert.equal(wrapper.className, 'qe-spinner-layer');
+  assert.equal(target.children.length, 0);
+  assert.equal(body.children.length, 1);
+  const wrapper = body.children[0];
+  assert.match(wrapper.className, /qe-spinner-layer/);
   assert.equal(wrapper.style, undefined);
   assert.equal(wrapper.children.length, 1);
 
@@ -107,21 +113,25 @@ test('showSpiner creates a centered ring spinner with CSS-only sizing and color'
     { transform: 'rotate(360deg)' },
   ]);
   assert.equal(ring.animations[0].options.iterations, Infinity);
-  assert.equal(target.classList.contains('qe-spinner-host'), true);
+  assert.equal(target.classList.contains('qe-spinner-host'), false);
 
   const styleEl = head.children.find(child => child.id === 'qe-spinner-styles');
   assert.ok(styleEl);
   assert.match(styleEl.textContent, /--qe-spinner-size: 2rem;/);
   assert.match(styleEl.textContent, /color: red;/);
+  assert.match(styleEl.textContent, /left: 10px;/);
+  assert.match(styleEl.textContent, /top: 20px;/);
+
+  await hideSpiner.run(ctx, ['#target']);
 }));
 
-test('showSpiner defaults to ring and 1rem and inherits color when omitted', async () => withSpinnerDom(async ({ head }) => {
+test('showSpiner defaults to ring and 1rem and inherits color when omitted', async () => withSpinnerDom(async ({ head, body }) => {
   const target = fakeEl('div');
   const ctx = contextWith(target);
 
   await showSpiner.run(ctx, ['#target']);
 
-  const ring = target.children[0].children[0];
+  const ring = body.children[0].children[0];
   assert.match(ring.className, /qe-spinner-ring/);
 
   const styleEl = head.children.find(child => child.id === 'qe-spinner-styles');
@@ -129,15 +139,16 @@ test('showSpiner defaults to ring and 1rem and inherits color when omitted', asy
   assert.doesNotMatch(styleEl.textContent, /\.qe-spinner-inst-\d+ \{[^}]*color:/);
 }));
 
-test('hideSpiner removes the spinner and restores the target class', async () => withSpinnerDom(async () => {
+test('hideSpiner removes the spinner and restores the target class', async () => withSpinnerDom(async ({ body }) => {
   const target = fakeEl('div');
   const ctx = contextWith(target);
 
   await showSpiner.run(ctx, ['#target']);
-  const ring = target.children[0].children[0];
+  const ring = body.children[0].children[0];
   await hideSpiner.run(ctx, ['#target']);
 
   assert.equal(target.children.length, 0);
+  assert.equal(body.children.length, 0);
   assert.equal(target.classList.contains('qe-spinner-host'), false);
   assert.equal(ring.animations[0].cancelled, true);
 }));
@@ -158,8 +169,21 @@ test('showSpiner ignores unknown presets and missing targets', async () => withS
   const ctx = contextWith(target);
 
   await showSpiner.run(ctx, ['#target', 'unknown']);
-  assert.equal(target.children.length, 0);
+  assert.equal(body.children.length, 0);
 
   await showSpiner.run(ctx, ['#missing']);
   assert.equal(body.children.length, 0);
+}));
+
+test('showSpiner supports offsetX and offsetY', async () => withSpinnerDom(async ({ head, body }) => {
+  const target = fakeEl('div');
+  const ctx = contextWith(target);
+
+  await showSpiner.run(ctx, ['#target', 'ring', '1rem', 'blue', 0, 5, -3]);
+
+  const ring = body.children[0].children[0];
+  assert.match(ring.className, /qe-spinner-ring/);
+  const styleEl = head.children.find(child => child.id === 'qe-spinner-styles');
+  assert.match(styleEl.textContent, /margin-left: 5px;/);
+  assert.match(styleEl.textContent, /margin-top: -3px;/);
 }));

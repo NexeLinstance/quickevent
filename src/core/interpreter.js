@@ -6,22 +6,32 @@ import { renderTemplate } from '../expr/template.js';
 import { logger } from './logger.js';
 import { beginCapture, endCapture, isCapturing, truncateValue } from './diagnose.js';
 
+const reportStack = [];
+
 export async function runEffects(effects, ctx) {
+  await logger.ready();
   const isDev = logger.isDevMode();
 
   // Only the outermost runEffects owns the capture and the console group.
   // Nested bodies (if / for / callFunc) reuse the same collector.
   const ownsCapture = isDev && !isCapturing();
   const captured = ownsCapture ? beginCapture() : null;
+  const report = isDev ? [] : null;
+  if (report) reportStack.push(report);
 
   try {
-    await runEffectsInner(effects, ctx, { isDev, captured });
+    await runEffectsInner(effects, ctx, { isDev, captured, report, ownsCapture });
   } finally {
+    if (report) {
+      reportStack.pop();
+      const parent = reportStack[reportStack.length - 1];
+      if (parent) parent.push(...report);
+    }
     if (ownsCapture) endCapture();
   }
 }
 
-async function runEffectsInner(effects, ctx, { isDev, captured }) {
+async function runEffectsInner(effects, ctx, { isDev, captured, report, ownsCapture }) {
   const list = Array.isArray(effects[0]) ? effects : [effects];
 
   let pending = [];
@@ -29,7 +39,6 @@ async function runEffectsInner(effects, ctx, { isDev, captured }) {
   let prevPromise = null;
 
   const startTime = isDev ? performance.now() : 0;
-  const report = isDev ? [] : null;
 
   for (let i = 0; i < list.length; i++) {
     const effect = list[i];
@@ -260,7 +269,7 @@ async function runEffectsInner(effects, ctx, { isDev, captured }) {
     await Promise.all(pending);
   }
 
-  if (isDev && report.length) {
+  if (isDev && ownsCapture && report.length) {
     const totalDuration = performance.now() - startTime;
     const hasError = report.some(r => r.error);
     const elInfo = ctx.element

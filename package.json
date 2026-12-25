@@ -1,6 +1,6 @@
 {
   "name": "quickevent",
-  "version": "1.5.7",
+  "version": "1.5.8",
   "description": "Attribute-driven command framework for the DOM.",
   "type": "module",
   "main": "src/quickevent.js",

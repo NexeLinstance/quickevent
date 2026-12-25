@@ -3,10 +3,8 @@ const STYLE_ID = 'qe-spinner-styles';
 let instanceCounter = 0;
 
 const BASE_CSS = `
-.qe-spinner-host { position: relative !important; }
 .qe-spinner-layer {
-  position: absolute;
-  inset: 0;
+  position: fixed;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -24,6 +22,7 @@ const BASE_CSS = `
 }
 .qe-spinner-ring {
   box-sizing: border-box;
+  flex: 0 0 auto;
   width: var(--qe-spinner-size, 1rem);
   height: var(--qe-spinner-size, 1rem);
   border: max(2px, calc(var(--qe-spinner-size, 1rem) * 0.12)) solid currentColor;
@@ -33,6 +32,7 @@ const BASE_CSS = `
 `;
 
 const UNSAFE_CSS = /[;{}<>\r\n]/;
+const instanceRules = new Map();
 
 export function sanitizeCssValue(value) {
   if (value == null) return null;
@@ -63,17 +63,24 @@ function getStyleElement() {
   return el;
 }
 
+function renderStyleElement() {
+  const styleEl = getStyleElement();
+  const rules = [...instanceRules.entries()]
+    .map(([className, declarations]) => `.${className} { ${declarations.join(' ')} }`)
+    .join('\n');
+  styleEl.textContent = rules ? `${BASE_CSS}\n${rules}` : BASE_CSS;
+}
+
 export function nextSpinnerClass() {
   instanceCounter += 1;
   return `qe-spinner-inst-${instanceCounter}`;
 }
 
-export function addSpinnerInstanceStyle(className, { size, color } = {}) {
-  const declarations = [];
-  if (size) declarations.push(`--qe-spinner-size: ${size};`);
-  if (color) declarations.push(`color: ${color};`);
-  if (!declarations.length) return;
+export function setSpinnerInstanceStyle(className, declarations = []) {
+  instanceRules.set(className, declarations.filter(Boolean));
+  renderStyleElement();
+}
 
-  const styleEl = getStyleElement();
-  styleEl.textContent = `${styleEl.textContent || ''}\n.${className} { ${declarations.join(' ')} }`;
+export function removeSpinnerInstanceStyle(className) {
+  if (instanceRules.delete(className)) renderStyleElement();
 }

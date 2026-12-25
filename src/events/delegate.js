@@ -103,7 +103,7 @@ function handleEvent(e, type, { registry, reporter }) {
   });
 }
 
-function runLoadDom({ registry, reporter }) {
+async function runLoadDom({ registry, reporter }) {
   const elements = document.querySelectorAll('[loadDom]');
 
   for (const el of elements) {
@@ -134,8 +134,10 @@ function runLoadDom({ registry, reporter }) {
       reporter,
     });
 
-    runEvent(effects, ctx).catch(err => {
+    try {
+      await runEvent(effects, ctx);
+    } catch (err) {
       reporter.report(err, { element: el, attribute: 'loadDom' });
-    });
+    }
   }
 }
