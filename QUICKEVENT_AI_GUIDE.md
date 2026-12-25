@@ -466,6 +466,7 @@ x.button("Start", click=["playTick", "#timer", "01:00", "--"])
 - برای `POST` با body آبجکت، JSON ارسال می‌شود؛ با `FormData` همان‌طور ارسال می‌شود.
 - پاسخ بر اساس `Content-Type` پارس می‌شود: JSON، متن، FormData یا Blob.
 - متغیرهای رزروشده در همان ایونت: `{response}`، `{status_code}`، `{status_message}`، `{content_type}`.
+- دسترسی به عضو آرایه/آبجکت با براکت هم پشتیبانی می‌شود؛ مثل `{response[0].name}`، `{response[0]["tag_name"]}` یا `{response[0][key]}`.
 - `ajaxSuccess` و `ajaxError` منتظر درخواست در جریان می‌مانند.
 - اگر پاسخ موفق JSON کلید `QE_links_header` داشته باشد، QuickEvent تگ‌های مجاز head را (با حذف تکراری‌ها و فقط same-origin) به `<head>` تزریق می‌کند.
 

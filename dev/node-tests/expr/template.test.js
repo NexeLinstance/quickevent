@@ -34,6 +34,17 @@ test('renderTemplate interpolates multiple expressions and renders null as empty
   assert.equal(renderTemplate('Hello {name}; {maybe}', { name: 'Mina', maybe: null }).value, 'Hello Mina; ');
 });
 
+test('renderTemplate supports array and object bracket indexing', () => {
+  const vars = {
+    response: [{ name: 'v1.2.3', tag_name: '1.2.3' }],
+    key: 'name',
+  };
+
+  assert.equal(renderTemplate('{response[0].name}', vars).value, 'v1.2.3');
+  assert.equal(renderTemplate('{response[0][key]}', vars).value, 'v1.2.3');
+  assert.equal(renderTemplate('{response["0"].tag_name}', vars).value, '1.2.3');
+});
+
 test('renderTemplate preserves plain text and supports empty strings', () => {
   assert.equal(renderTemplate('', {}).value, '');
   assert.equal(renderTemplate('plain text', {}).value, 'plain text');

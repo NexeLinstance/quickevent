@@ -51,13 +51,8 @@ export function unbindDialogAutoHide(dialog) {
 export function bindDialogReposition(dialog, update) {
   unbindDialogReposition(dialog);
 
-  let rafId = null;
   const handler = () => {
-    if (rafId !== null) return;
-    rafId = requestAnimationFrame(() => {
-      rafId = null;
-      if (dialog.open) update();
-    });
+    if (dialog.open) update();
   };
 
   dialog.__repositionUpdate = update;

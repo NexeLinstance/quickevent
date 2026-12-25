@@ -236,7 +236,6 @@ test('showDialog repositions an element-anchored dialog on scroll', async () => 
   const listeners = new Map();
   const add = window.addEventListener;
   window.addEventListener = (type, handler) => { listeners.set(type, handler); };
-  globalThis.requestAnimationFrame = (cb) => { cb(); return 1; };
 
   try {
     showDialog.run(ctx, [['#dialog', 'start-center', 4, 0, false], [anchor, 'end-center'], 0, 10]);
@@ -247,6 +246,5 @@ test('showDialog repositions an element-anchored dialog on scroll', async () => 
     assert.match(dialog.style.transform, /90px/);
   } finally {
     window.addEventListener = add;
-    delete globalThis.requestAnimationFrame;
   }
 }));

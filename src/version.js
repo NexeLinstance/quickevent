@@ -1,2 +1,2 @@
 //  src/version.js
-export const version =  "1.5.6"
+export const version =  "1.5.7"
